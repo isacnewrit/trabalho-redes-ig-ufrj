@@ -1,0 +1,208 @@
+{
+  "config": "reno-n2-B100",
+  "n_reps": 5,
+  "razao_media_por_rep": [
+    0.22389108233092334,
+    4.257944140558273,
+    0.9701073473288263,
+    0.6401119234638836,
+    3.4154091825643857
+  ],
+  "razao_media": 1.9014927352492585,
+  "IC95": [
+    -0.3470604766176226,
+    4.15004594711614
+  ],
+  "razao_media_sync": 0.27510033680699186,
+  "IC95_sync": [
+    0.20463806283652008,
+    0.34556261077746364
+  ],
+  "razao_mediana_agregada": 0.2480717208605295,
+  "n_razoes_total": 62,
+  "beta2": 0.25,
+  "por_rep": [
+    {
+      "rep": "rep1",
+      "n_eventos": 26,
+      "frac_sincronizados": 0.9615384615384616,
+      "n_razoes": 5,
+      "razao_media": 0.22389108233092334,
+      "n_razoes_sync": 5,
+      "razao_media_sync": 0.22389108233092334,
+      "identidade_max_abs": 2.220446049250313e-15,
+      "vazao_total_Mbps": 9.205920245560389,
+      "timeouts": 0,
+      "loadavg_fim": [
+        0.2900390625,
+        0.1396484375,
+        0.0498046875
+      ],
+      "soma_cwnd_antes_perda": 134.80769230769232,
+      "c_pkts": 133.33333333333334,
+      "sync": {
+        "n_eventos": 26,
+        "n_todos_fluxos": 25,
+        "n_parciais": 1,
+        "frac_sincronizados": 0.9615384615384616,
+        "mediana_|dU/U|_todos": 1.0,
+        "mediana_|dU/U|_parciais": 2415.3124180378254,
+        "mediana_dU/U_parciais(sinal)": 2415.3124180378254,
+        "acima_piso": {
+          "n_todos": 5,
+          "n_parciais": 0,
+          "mediana_dU/U_todos": -0.30979176149241716,
+          "mediana_|dU/U|_todos": 0.30979176149241716,
+          "mediana_dU/U_parciais": null
+        }
+      }
+    },
+    {
+      "rep": "rep2",
+      "n_eventos": 27,
+      "frac_sincronizados": 0.8888888888888888,
+      "n_razoes": 12,
+      "razao_media": 4.257944140558273,
+      "n_razoes_sync": 8,
+      "razao_media_sync": 0.37020608733988364,
+      "identidade_max_abs": 2.220446049250313e-15,
+      "vazao_total_Mbps": 9.20148652404436,
+      "timeouts": 0,
+      "loadavg_fim": [
+        0.4248046875,
+        0.25732421875,
+        0.107421875
+      ],
+      "soma_cwnd_antes_perda": 134.59259259259258,
+      "c_pkts": 133.33333333333334,
+      "sync": {
+        "n_eventos": 27,
+        "n_todos_fluxos": 24,
+        "n_parciais": 3,
+        "frac_sincronizados": 0.8888888888888888,
+        "mediana_|dU/U|_todos": 1.0,
+        "mediana_|dU/U|_parciais": 1.8298257583284294,
+        "mediana_dU/U_parciais(sinal)": 1.8298257583284294,
+        "acima_piso": {
+          "n_todos": 9,
+          "n_parciais": 3,
+          "mediana_dU/U_todos": -0.08748995360866484,
+          "mediana_|dU/U|_todos": 0.17749412853641824,
+          "mediana_dU/U_parciais": 1.8298257583284294
+        }
+      }
+    },
+    {
+      "rep": "rep3",
+      "n_eventos": 27,
+      "frac_sincronizados": 0.8888888888888888,
+      "n_razoes": 18,
+      "razao_media": 0.9701073473288263,
+      "n_razoes_sync": 15,
+      "razao_media_sync": 0.2415593262541684,
+      "identidade_max_abs": 2.4424906541753444e-15,
+      "vazao_total_Mbps": 9.181627270425526,
+      "timeouts": 0,
+      "loadavg_fim": [
+        0.6171875,
+        0.341796875,
+        0.15234375
+      ],
+      "soma_cwnd_antes_perda": 135.07407407407408,
+      "c_pkts": 133.33333333333334,
+      "sync": {
+        "n_eventos": 27,
+        "n_todos_fluxos": 24,
+        "n_parciais": 3,
+        "frac_sincronizados": 0.8888888888888888,
+        "mediana_|dU/U|_todos": 0.3211420892408263,
+        "mediana_|dU/U|_parciais": 2145.536932771096,
+        "mediana_dU/U_parciais(sinal)": 2145.536932771096,
+        "acima_piso": {
+          "n_todos": 17,
+          "n_parciais": 1,
+          "mediana_dU/U_todos": -0.1239332516447153,
+          "mediana_|dU/U|_todos": 0.15767065860996787,
+          "mediana_dU/U_parciais": 20.48672657737887
+        }
+      }
+    },
+    {
+      "rep": "rep4",
+      "n_eventos": 26,
+      "frac_sincronizados": 0.9230769230769231,
+      "n_razoes": 13,
+      "razao_media": 0.6401119234638836,
+      "n_razoes_sync": 11,
+      "razao_media_sync": 0.26571830852596184,
+      "identidade_max_abs": 2.4424906541753444e-15,
+      "vazao_total_Mbps": 9.131977858873613,
+      "timeouts": 0,
+      "loadavg_fim": [
+        0.33642578125,
+        0.3291015625,
+        0.1767578125
+      ],
+      "soma_cwnd_antes_perda": 135.03846153846155,
+      "c_pkts": 133.33333333333334,
+      "sync": {
+        "n_eventos": 26,
+        "n_todos_fluxos": 24,
+        "n_parciais": 2,
+        "frac_sincronizados": 0.9230769230769231,
+        "mediana_|dU/U|_todos": 0.8266639736011017,
+        "mediana_|dU/U|_parciais": 1166.8767370278308,
+        "mediana_dU/U_parciais(sinal)": 1166.8767370278308,
+        "acima_piso": {
+          "n_todos": 12,
+          "n_parciais": 1,
+          "mediana_dU/U_todos": -0.08052908571297969,
+          "mediana_|dU/U|_todos": 0.3131089969438058,
+          "mediana_dU/U_parciais": 8.730095671526938
+        }
+      }
+    },
+    {
+      "rep": "rep5",
+      "n_eventos": 27,
+      "frac_sincronizados": 0.8518518518518519,
+      "n_razoes": 14,
+      "razao_media": 3.4154091825643857,
+      "n_razoes_sync": 10,
+      "razao_media_sync": 0.2741268795840218,
+      "identidade_max_abs": 2.4424906541753444e-15,
+      "vazao_total_Mbps": 9.17536955865393,
+      "timeouts": 0,
+      "loadavg_fim": [
+        0.43896484375,
+        0.4130859375,
+        0.232421875
+      ],
+      "soma_cwnd_antes_perda": 134.22222222222223,
+      "c_pkts": 133.33333333333334,
+      "sync": {
+        "n_eventos": 27,
+        "n_todos_fluxos": 23,
+        "n_parciais": 4,
+        "frac_sincronizados": 0.8518518518518519,
+        "mediana_|dU/U|_todos": 0.6554738344144443,
+        "mediana_|dU/U|_parciais": 181.1730007249546,
+        "mediana_dU/U_parciais(sinal)": 181.1730007249546,
+        "acima_piso": {
+          "n_todos": 12,
+          "n_parciais": 2,
+          "mediana_dU/U_todos": -0.0370838620423078,
+          "mediana_|dU/U|_todos": 0.1994047071561587,
+          "mediana_dU/U_parciais": 35.22858835485584
+        }
+      }
+    }
+  ],
+  "params": {
+    "DELTA": 0.3,
+    "PRE": 0.02,
+    "POS": 0.4,
+    "PISO": 3.0,
+    "DT": 0.01
+  }
+}

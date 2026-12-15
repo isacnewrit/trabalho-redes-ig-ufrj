@@ -8,7 +8,7 @@
 \usepackage{amsmath}
 
 \title{Trabalho de Redes 2026/2 \\ Bufferbloat, controle de congestionamento e a geometria da informação do AIMD}
-\author{Marcus Vinícius, Isac Freire \\ \small{(adicionar demais membros do grupo)}}
+\author{Ana Luisa dos Santos Barbosa, Isac Freire, Marcus Vinícius \\ \small{(adicionar demais membros do grupo)}}
 \date{Dezembro 2026}
 
 \begin{document}
@@ -28,15 +28,15 @@ O Bufferbloat é um fenômeno comum na área de Redes de Computadores que ocorre
 % Ambiente usado (VM, versão do Ubuntu, specs), pacotes instalados.
 % Esta parte é pré-requisito, não tem perguntas numeradas.
 
-Os experimentos foram realizados em uma máquina física com sistema operacional \textbf{Ubuntu 24.04 LTS} e kernel Linux \textbf{6.8.0-48-generic}. O hardware conta com processador Intel com 8 GB de memória RAM, usados para executar os hosts virtuais e monitorar as várias métricas necessárias.
+Os experimentos da Parte 2 foram realizados em uma máquina física com sistema operacional \textbf{Ubuntu 24.04 LTS} e kernel Linux \textbf{7.0.0-48-generic} (conforme registrado nos arquivos \texttt{metadata.json} das rodadas), com processador Intel e 8~GB de memória RAM. Os experimentos da Parte 4 foram realizados em uma máquina virtual WSL2 com \textbf{Ubuntu 24.04.5 LTS}, kernel Linux \textbf{6.18.58.1-microsoft-standard-WSL2}, 16 CPUs lógicas e 7,8~GB de RAM. Em ambos os ambientes foram carregados os módulos de fila e controle de congestionamento (\texttt{sch\_netem}, \texttt{sch\_red} e \texttt{tcp\_scalable}) e configurado \texttt{net.ipv4.tcp\_no\_metrics\_save=1} para evitar reaproveitamento de \texttt{ssthresh}/\texttt{cwnd} entre rodadas.
 
 Para montar a topologia haltere (\textit{dumbbell}) e coletar os dados, foram utilizados os seguintes pacotes:
 
 \begin{itemize}
   \item \textbf{Mininet} (v.\ 2.3.0): cria os hosts virtuais ($h_1 \dots h_n$, $r$) e os switches ($s_1$, $s_2$);
-  \item \textbf{iproute2 / tc} (v.\ iproute2-6.19.0): configura atraso (\texttt{netem}), taxa de transmissão (\texttt{htb}) e filas no enlace gargalo;
-  \item \textbf{iperf3} (v.\ 3.20): gera os fluxos TCP com os algoritmos de controle de congestionamento avaliados;
-  \item \textbf{Python 3} (v.\ 3.14.4): executa os \textit{scripts} de automação e coleta de \texttt{cwnd}.
+  \item \textbf{iproute2 / tc}: configura atraso (\texttt{netem}), taxa de transmissão (\texttt{htb}) e filas no enlace gargalo;
+  \item \textbf{iperf3} (v.\ 3.20 na Parte 2; v.\ 3.16 na Parte 4): gera os fluxos TCP com os algoritmos de controle de congestionamento avaliados;
+  \item \textbf{Python 3} (v.\ 3.14 na Parte 2; v.\ 3.12 na Parte 4): executa os \textit{scripts} de automação, coleta de \texttt{cwnd} e análise.
 \end{itemize}
 
 Com o ambiente devidamente configurado e as ferramentas de emulação e coleta validadas, apresenta-se a seguir a Parte 2 do trabalho.
@@ -79,32 +79,55 @@ Com $q = 20$, o RTT médio foi de 132,5 ms (desvio de 27,8 ms; máximo de 174,0 
 
 \subsection{Respostas}
 \paragraph{2.1} % Interface do buffer e do atraso; motivo do atraso no emissor.
-\texttt{s1-eth2}
+Tanto a taxa de transmissão ($C = 1{,}5$~Mb/s, via \texttt{htb}) quanto o buffer de $q$ pacotes (via \texttt{pfifo limit q}) são aplicados na interface \texttt{s1-eth2}, que é a interface de saída do enlace gargalo no sentido $s_1 \to s_2$ quando há um único emissor (confirmado no campo \texttt{comandos\_tc} do \texttt{metadata.json}). Já o atraso de propagação de 20~ms é aplicado na interface de saída do emissor (\texttt{h1-eth0}), por meio da disciplina \texttt{netem} (\texttt{netem delay 20.0ms limit 100000}).
 
-Tanto o buffer de $q$ pacotes quanto a taxa de transmissão \texttt{bw} são aplicados na interface \texttt{s1-eth2} quando há um único emissor, pois essa é a interface de saída do enlace de gargalo no sentido de \texttt{s1} para \texttt{s2}.
-
-O \texttt{netem} é responsável por simular o atraso de propagação dos pacotes de \texttt{h1} para \texttt{s1}. Ele permite liberar o \texttt{h1} para trabalhar no próximo pacote ao mesmo tempo que faz contagem dos que já foram enviados, mas ainda não chegaram na fila.
+O comentário no início do \texttt{dumbbell.py} explica o motivo técnico de o atraso ficar no emissor: no Mininet, emissor e ``roteador'' compartilham o mesmo kernel Linux. Em kernels recentes, o mecanismo \textit{TCP Small Queues} (TSQ) continua contabilizando no socket do emissor pacotes que ficam parados na fila do gargalo, limitando cada fluxo a poucos pacotes e impedindo que o buffer do gargalo encha ou descarte pacotes. Ao instalar o \texttt{netem} na saída do emissor, ele ``solta'' o pacote do socket no momento em que o enfileira, restaurando o comportamento de um roteador separado.
 
 \paragraph{2.2} % RTT médio e desvio padrão para q=20 e q=100; relação RTT x ocupação da fila.
-RTT média: 590,3 ms | desvio: 127,3 ms | máx: 797,0 ms. Fila média: 74,9 pacotes | máx: 100 pacotes | RTT estimado: 619,4 ms.
+Com $q = 20$, o RTT médio do ping foi de $132{,}5$~ms, com desvio padrão de $27{,}8$~ms (máximo de $174{,}0$~ms). Com $q = 100$, o RTT médio subiu para $590{,}3$~ms, com desvio padrão de $127{,}3$~ms (máximo de $797{,}0$~ms).
 
-Com $q = 20$, o RTT médio do ping foi de 132,5 ms, com desvio padrão de 27,8 ms. Com $q = 100$, foi de 590,3 ms, com desvio padrão de 127,3 ms. Como cada pacote na fila acrescenta cerca de 8 ms, tem-se $\text{RTT} \approx 20\text{ ms} + 8\text{ ms} \times \text{ocupação}$. As ocupações médias de 14,5 e 74,9 pacotes levam a estimativas de 136 ms e 619,4 ms, próximas dos valores medidos.
+O RTT total é a soma do atraso de propagação com o atraso de fila, dado por $\text{atraso de fila} = \text{ocupação} / \text{taxa de serviço}$. Como cada pacote de $1500$~bytes ($12\,000$~bits) leva $12\,000 / (1{,}5 \times 10^6) = 8$~ms para ser transmitido no gargalo de $1{,}5$~Mb/s, temos:
+\[
+\text{RTT} \approx 20\text{ ms} + 8\text{ ms} \times q_{\text{fila}}.
+\]
+Conferindo com os dados medidos: para $q = 20$, a ocupação média da fila foi de $14{,}5$ pacotes (máximo $20$), resultando em $\text{RTT}_{\text{est}} = 20 + 8 \times 14{,}5 = 136{,}0$~ms (vs.\ $132{,}5$~ms medido) e máximo teórico de $180$~ms (vs.\ $174{,}0$~ms); para $q = 100$, a ocupação média foi de $74{,}9$ pacotes (máximo $100$), levando a $\text{RTT}_{\text{est}} = 20 + 8 \times 74{,}9 = 619{,}4$~ms (vs.\ $590{,}3$~ms medido) e máximo teórico de $820$~ms (vs.\ $797{,}0$~ms).
 
 \paragraph{2.3} % Pico e vale do dente de serra; comparação com BDP+q e beta=1/2.
-Pico: 95,7 | vale: 47,7 | BDP+q: 102,5 | vale/pico: 0,50.
-
-Quando o caminho e a fila estão cheios, o próximo pacote é descartado. Esse é o pico, que em teoria corresponde a $\text{BDP} + q$. Com $q = 100$, o pico medido ficou um pouco abaixo do teórico, e a razão entre vale e pico foi de 0,50, como prevê $\beta = 1/2$.
+Com $C = 1{,}5$~Mb/s e $\text{RTT}_{\text{prop}} = 20$~ms, o produto banda-atraso é $\text{BDP} = (1{,}5 \times 10^6 \times 0{,}02)/(1500 \times 8) = 2{,}5$ pacotes. Quando o enlace e o buffer estão cheios, o próximo pacote é descartado, definindo o pico teórico $\text{BDP} + q$ e o corte multiplicativo $\beta = 1/2$ no TCP Reno. Nos dados (após os 30~s iniciais, via \texttt{parte2.py}):
+\begin{itemize}
+    \item Para $q = 20$: pico médio de $22{,}0$ pacotes e vale médio de $11{,}0$ pacotes, muito próximos do pico teórico $\text{BDP} + q = 22{,}5$, com razão $\text{vale/pico} = 0{,}50$ (exatamente $\beta = 1/2$).
+    \item Para $q = 100$: pico médio de $95{,}7$ pacotes e vale médio de $47{,}7$ pacotes, ligeiramente abaixo do pico teórico $\text{BDP} + q = 102{,}5$, novamente com razão $\text{vale/pico} = 0{,}50$.
+\end{itemize}
+Essa relação $c = \text{BDP} + B$ é utilizada como capacidade efetiva em pacotes na Parte~4.
 
 \paragraph{2.4} % Por que buffer grande aumenta atraso sem aumentar vazão; menor buffer (B=RTT*C).
-Vazão: 1,43 Mb/s | fila vazia em 0,63 das amostras | buffer mínimo $\text{RTT} \times C = 2,5$ pacotes.
+Um buffer grande aumenta o atraso sem aumentar a vazão porque a capacidade de saída do enlace gargalo é fixa ($1{,}5$~Mb/s): uma vez que o enlace permanece ocupado durante todo o ciclo do dente de serra, pacotes adicionais apenas acumulam na fila e aumentam o tempo de espera de todos os pacotes subsequentes (fenômeno de \textit{bufferbloat}).
 
-Um buffer grande aumenta o atraso sem aumentar a vazão porque ele não torna o enlace mais rápido; apenas permite que mais pacotes esperem. Depois que o gargalo está sempre ocupado, cada pacote adicional na fila só faz os seguintes esperarem mais. Esse é o bufferbloat.
+Para manter o gargalo 100\% ocupado com um único fluxo TCP Reno (que reduz a janela pela metade na perda), o menor buffer necessário segue a regra $B = \text{RTT}_{\text{prop}} \cdot C = 0{,}02\text{ s} \times 1{,}5\text{ Mb/s} = 30\,000\text{ bits} = 2{,}5$~pacotes (ou seja, $B \ge 3$ pacotes). Nossos dados confirmam essa previsão: como tanto $q = 20$ quanto $q = 100$ estão muito acima de $2{,}5$ pacotes, a fila ficou vazia em apenas $0{,}60\%$ das amostras (para $q = 20$) e $0{,}63\%$ (para $q = 100$) após $t = 30$~s, e ambas as configurações atingiram exatamente o mesmo \textit{goodput} no \texttt{iperf3} ($1{,}43$~Mb/s; taxa bruta no enlace $\approx 1{,}50$~Mb/s), enquanto o RTT médio saltou mais de $4{,}4\times$ ($132{,}5$~ms para $590{,}3$~ms). \textit{Nota de sanidade:} cada configuração da Parte~2 foi executada em uma rodada (com \texttt{loadavg\_fim} elevado em $q = 100$, igual a $12{,}12$); ainda assim, a taxa bruta encaminhada pelo \texttt{htb} ($1{,}51$~Mb/s) e os limites de RTT e fila bateram com a teoria. Para a entrega final, recomenda-se repetir a Parte~2 com pelo menos 3 rodadas em máquina ociosa usando \texttt{sudo ./run\_p2.sh}.
 
 \section{Parte 3: Aquecimento teórico e computacional}
 
 \paragraph{[3.1]} % Conferência dos números do exemplo (x=(8,2), x=(4,1), c=10); prova de U(lambda x) = U(x).
 
-A injustiça é calculada a partir das médias aritmética $\mathrm{AM}$ e geométrica $\mathrm{GM}$ dos termos $x_r/\mu_r$, e vale $0$ quando a divisão é justa,
+\textbf{Conferência do exemplo da Seção 3 ($c = 10$, $n = 2$, $\boldsymbol{\mu} = \mathbf{1}$, ponto ótimo $\mathbf{x}^\star = (5, 5)$):}
+\begin{itemize}
+    \item Para $\mathbf{x} = (8, 2)$: temos $\mathrm{AM} = \frac{8+2}{2} = 5$, $\mathrm{GM} = \sqrt{8 \cdot 2} = 4$ e utilização $\rho = \frac{8+2}{10} = 1$. Logo,
+    \[
+    \mathcal{U} = 2\ln\!\left(\frac{5}{4}\right) \approx 0{,}446287, \qquad
+    \mathcal{I} = 2(1 - \ln 1 - 1) = 0, \qquad
+    D_{\mathrm{IS}}(\mathbf{x}\|\mathbf{x}^\star) = \mathcal{U} + \mathcal{I} \approx 0{,}446287.
+    \]
+    \item Para $\mathbf{x} = (4, 1)$ (após perda sincronizada com $\beta = 1/2$): temos $\mathrm{AM} = 2{,}5$, $\mathrm{GM} = \sqrt{4 \cdot 1} = 2$ e $\rho = \frac{4+1}{10} = 0{,}5$. Logo,
+    \[
+    \mathcal{U} = 2\ln\!\left(\frac{2{,}5}{2}\right) \approx 0{,}446287, \qquad
+    \mathcal{I} = 2(0{,}5 - \ln 0{,}5 - 1) \approx 0{,}386294, \qquad
+    D_{\mathrm{IS}}(\mathbf{x}\|\mathbf{x}^\star) \approx 0{,}832581.
+    \]
+\end{itemize}
+Os valores calculados à mão coincidem integralmente com a saída de \texttt{ig\_metrics.py} (\texttt{unfairness}, \texttt{inefficiency} e \texttt{itakura\_saito}, executados também em \texttt{dados/p3/parte3.py}).
+
+\textbf{Invariância por escala ($\mathcal{U}(\lambda \mathbf{x}) = \mathcal{U}(\mathbf{x})$ para $\lambda > 0$):}
+A injustiça é calculada a partir das médias aritmética $\mathrm{AM}$ e geométrica $\mathrm{GM}$ dos termos $z_r = x_r/\mu_r$ (com $\boldsymbol{\mu}=\mathbf{1}$, $z_r = x_r$), e vale $0$ quando a divisão é justa,
 pois então $\mathrm{AM} = \mathrm{GM}$.
 Multiplicando todas as taxas por um mesmo $\lambda > 0$,
 a média aritmética ganha o fator $\lambda$, pois ele sai da soma, $\mathrm{AM}(\lambda\mathbf{x}) = \lambda\,\mathrm{AM}(\mathbf{x})$, e a geométrica também,
@@ -113,16 +136,16 @@ $\mathrm{GM}(\lambda\mathbf{x}) = \big(\lambda^{n} x_1 \cdots x_n\big)^{1/n} = \
 Na razão entre as médias o $\lambda$ aparece no numerador e no denominador e se cancela.
 Como a injustiça é definida por
 \begin{equation*}
-U(\mathbf{x}) = n \log\!\left(\frac{\mathrm{AM}(\mathbf{x})}{\mathrm{GM}(\mathbf{x})}\right),
+\mathcal{U}(\mathbf{x}) = n \log\!\left(\frac{\mathrm{AM}(\mathbf{x})}{\mathrm{GM}(\mathbf{x})}\right),
 \end{equation*}
-temos $U(\lambda\mathbf{x}) = n \log\!\big(\lambda\,\mathrm{AM}(\mathbf{x}) / (\lambda\,\mathrm{GM}(\mathbf{x}))\big) = U(\mathbf{x})$.
-Quando há uma perda, todos são divididos pela metade, de modo que a proporção de ocupação
-de cada um na rede se mantém igual à de antes da perda. Como $U$ depende apenas dessas proporções, a perda não altera a justiça.
+temos $\mathcal{U}(\lambda\mathbf{x}) = n \log\!\big(\lambda\,\mathrm{AM}(\mathbf{x}) / (\lambda\,\mathrm{GM}(\mathbf{x}))\big) = \mathcal{U}(\mathbf{x})$.
+Quando há uma perda sincronizada que atinge todos os fluxos ao mesmo tempo, todas as janelas são multiplicadas pelo mesmo fator $\beta > 0$ (no Reno, $\beta = 1/2$), de modo que a proporção de ocupação
+de cada fluxo na rede se mantém igual à de antes da perda. Como $\mathcal{U}$ depende apenas dessas proporções, uma perda global não altera a injustiça.
 
 
 \paragraph{[3.2]} % U para u=0.2, 0.1, 0.05 comparado com u^2; por que a razão por ciclo é beta^2.
 
-[3.2] Para $n = 2$, $\boldsymbol{\mu} = (1,1)$ e $\mathbf{x} = (1+u,\,1-u)$, a média aritmética vale $\mathrm{AM} = 1$ e a média geométrica vale $\mathrm{GM} = \sqrt{(1+u)(1-u)} = \sqrt{1-u^2}$.
+Para $n = 2$, $\boldsymbol{\mu} = (1,1)$ e $\mathbf{x} = (1+u,\,1-u)$, a média aritmética vale $\mathrm{AM} = 1$ e a média geométrica vale $\mathrm{GM} = \sqrt{(1+u)(1-u)} = \sqrt{1-u^2}$.
 
 \begin{equation*}
 U = 2\log\frac{\mathrm{AM}}{\mathrm{GM}} = -\log\!\left(1-u^2\right).
@@ -147,28 +170,44 @@ que vale $1/4$ para $\beta = 1/2$.
 
 \section{Parte 4: Medindo a decomposição pitagórica}
 
+\paragraph{Ambiente das medições da Parte 4.}
+Ubuntu 24.04.5 LTS em uma VM WSL2 (16 CPUs lógicas, 7,8~GB de RAM), kernel Linux 6.18.58.1-microsoft-standard-WSL2, Mininet 2.3.0, Open vSwitch 3.3.9, iperf3 3.16, Python 3.12, \texttt{tcp\_no\_metrics\_save=1}. Configuração: $n=2$ fluxos Reno, $C=10$~Mb/s, RTT de propagação de 40~ms para os dois, $B=100$ pacotes só no enlace $s_1\to s_2$, fluxo 2 começando em $t=15$~s e 120~s de duração depois do início do último fluxo, 5 repetições (\texttt{rep1}--\texttt{rep5}), nenhuma descartada. Sanidade: vazão total (\textit{goodput} do iperf3/\texttt{bytes\_acked}, após 20~s do início do fluxo 2) entre 9,13 e 9,21~Mb/s nas 5 rodadas, \textit{load average} de 1~min no fim de cada rodada $\le 0{,}62$ (CPU não saturou) e nenhum \textit{timeout} de TCP. Como $\boldsymbol{\mu}=\mathbf{1}$ (RTTs iguais), $x_r=\texttt{cwnd}_r$ e $c=\text{BDP}+B=10\cdot 10^6\cdot 0{,}04/(1500\cdot 8)+100=33{,}3+100=133{,}3$ pacotes. O experimento é reproduzido por \texttt{sudo ./run\_p4.sh} e os gráficos por \texttt{./plot\_all.sh} (que chama \texttt{analyze\_p4.py}).
+
 \subsection{Gráficos}
-% Descomente quando os arquivos existirem.
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.8\textwidth]{p4-cwnd-reno-n2-B100.png}
-%     \caption{cwnd dos fluxos (n=2, Reno, B=100)}
-% \end{figure}
-%
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.8\textwidth]{p4-decomp-reno-n2-B100.png}
-%     \caption{U(t), I(t) e DIS(x(t)||x*)}
-% \end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../ig_starter/graficos/p4-cwnd-reno-n2-B100.png}
+    \caption{cwnd dos dois fluxos (Reno, $n=2$, $B=100$, repetição 1). Os triângulos marcam as reduções detectadas por \texttt{detect\_backoffs}; as linhas pontilhadas verticais, os eventos de perda.}
+    \label{fig:p4-cwnd}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../ig_starter/graficos/p4-decomp-reno-n2-B100.png}
+    \caption{$\mathcal{U}(t)$, $\mathcal{I}(t)$ e $D_{\mathrm{IS}}(x(t)\|x^\star)=\mathcal{U}+\mathcal{I}$ em escala logarítmica (repetição 1).}
+    \label{fig:p4-decomp}
+\end{figure}
 
 \subsection{Respostas}
-\paragraph{4.1} % Identificação visual dos eventos de perda.
 
-\paragraph{4.2} % Conferência numérica da identidade DIS = U + I.
+\paragraph{4.1}
+Na Figura~\ref{fig:p4-cwnd}, o fluxo 1 faz \textit{slow start} até cerca de 264 pacotes e sofre a primeira perda em $t\approx 0{,}6$~s. O fluxo 2 entra em $t=15$~s com cwnd 10 e já sofre a primeira perda em $t\approx16$~s, porque o fluxo 1 mantém a fila cheia. Entre 16~s e $\approx 47$~s os dois dentes de serra se aproximam: cada perda atinge os dois fluxos e, entre perdas, os dois somam o mesmo número de pacotes por RTT, de modo que a diferença entre as janelas se mantém enquanto a razão melhora. A partir de $\approx 47$~s as curvas praticamente se sobrepõem: os dois fluxos reduzem a janela no mesmo instante, com pico $\approx 68$ pacotes cada (soma $\approx 135$, próxima de $c=133{,}3$), vale $\approx 34$ (razão $\approx 1/2=\beta$) e período de $\approx 4{,}5$~s. Cada repetição tem 26 a 27 eventos de perda depois que os dois fluxos saem do \textit{slow start}.
 
-\paragraph{4.3} % Implementação de detect\_backoffs; previsão (i) vale?
+\paragraph{4.2}
+A identidade (1) vale nos dados: em todas as amostras com os dois fluxos ativos, nas 5 repetições, $\max|D_{\mathrm{IS}}-(\mathcal{U}+\mathcal{I})|\le 2{,}5\times10^{-15}$ (erro de arredondamento). Na Figura~\ref{fig:p4-decomp}, $\mathcal{U}$ cai de $\approx1$ (em $t\approx16$~s) até um piso de $\approx 5\times10^{-5}$ por volta de $t\approx43$~s e fica aí; esse piso é o ruído de medição da cwnd inteira, da ordem de $(2\bar w)^{-2}\approx(2\cdot 68)^{-2}=5{,}4\times10^{-5}$. $\mathcal{I}$ oscila entre $\approx 0$ (soma das janelas em $\approx c$, logo antes da perda) e $\approx 0{,}37$--$0{,}39$ logo depois, compatível com $n(\beta-\log\beta-1)=2(0{,}5+\ln 2-1)=0{,}386$. No regime permanente, $D_{\mathrm{IS}}\approx\mathcal{I}$ (as curvas pontilhada e laranja coincidem), isto é, a distância ao ideal é quase toda ineficiência: é o TCP sondando a banda. A média de $\sum_r \texttt{cwnd}_r$ imediatamente antes das perdas foi de 134,2 a 135,1 pacotes (5 rodadas), contra $c=133{,}3$.
 
-\paragraph{4.4} % Razão $U_{m+1}/U_m$ vs $\beta^2$ = 0.25, com IC 95\%, número de ciclos limpos.
+\paragraph{4.3}
+\texttt{detect\_backoffs} (em \texttt{ig\_metrics.py}) marca uma redução quando o \texttt{ssthresh} muda e fica abaixo da cwnd da amostra anterior, ou quando a cwnd cai mais de 20\% abaixo do pico desde a última redução. Depois de uma redução, o detector fica desarmado até a cwnd voltar a subir, para não contar a mesma perda duas vezes durante o PRR; cwnd $\le 2$ vinda de uma janela maior conta como \textit{timeout} (nenhum ocorreu). A segunda regra foi necessária: na primeira versão, só com mudança de \texttt{ssthresh}, o detector achou apenas 6 eventos na repetição 1 e deixou de ver as perdas a partir de $\approx 47$~s, porque com ciclos regulares o kernel recalcula o mesmo valor de \texttt{ssthresh} ($\approx 34$) a cada perda e ele não ``muda''. Os eventos agrupam reduções de fluxos diferentes a menos de $\Delta=0{,}3$~s. O estado ``antes'' é a amostra 20~ms antes do evento e o ``depois'' a amostra 0,4~s depois (RTT com fila cheia $\approx 160$~ms, o PRR já terminou).
+
+Contando só os eventos depois que os dois fluxos saíram do \textit{slow start}, as 5 repetições têm 133 eventos, dos quais 120 (90\%) atingem os dois fluxos e 13 atingem só um. Considerando só os eventos com $\mathcal{U}$ acima do piso de ruído, nos 55 eventos que atingem os dois fluxos a mediana de $\Delta\mathcal{U}/\mathcal{U}$ foi de $-12\%$ (quartis $-26\%$ e $+4\%$; medianas por repetição de $-31\%$, $-9\%$, $-12\%$, $-8\%$ e $-4\%$): $\mathcal{U}$ praticamente não muda, e a pequena queda é o aumento aditivo que ocorre dentro da janela de 0,4~s ($\approx 2$--$3$ pacotes por fluxo). A previsão (i) vale, portanto, para perdas sincronizadas. Ela falha quando a perda atinge um fluxo só: dos 7 eventos parciais acima do piso, em 5 $\mathcal{U}$ \emph{subiu} ($\Delta\mathcal{U}/\mathcal{U}=+183\%$, $+873\%$, $+2049\%$ e $+7146\%$ duas vezes; mediana dos 7 eventos: $+873\%$) e em 2 caiu ($-100\%$ e $-73\%$). O sentido depende de quem cortou: se o fluxo menor corta sozinho as janelas se afastam; se o maior corta sozinho elas se aproximam. Quando o corte é global a injustiça se preserva e, quando é local, ela muda, em geral para pior.
+
+\paragraph{4.4}
+Para cada repetição, $\mathcal{U}$ foi amostrada antes de cada perda e a razão $\mathcal{U}_{m+1}/\mathcal{U}_m$ calculada entre eventos consecutivos, só depois que os dois fluxos saíram do \textit{slow start} e só enquanto $\mathcal{U}_m>3(2\bar w)^{-2}$ ($\approx1{,}6\times10^{-4}$). Como o modelo supõe perdas sincronizadas, a análise principal usa os pares em que os dois eventos atingiram os dois fluxos: 49 ciclos limpos no total (5, 8, 15, 11 e 10 por repetição). A razão média por repetição foi $0{,}224$; $0{,}370$; $0{,}242$; $0{,}266$; $0{,}274$, e a média das 5 repetições é
+\[
+\overline{\mathcal{U}_{m+1}/\mathcal{U}_m}=0{,}275,\qquad \mathrm{IC}_{95\%}=[0{,}205;\,0{,}346],
+\]
+(intervalo $t$ de Student com 4 graus de liberdade sobre as médias por repetição), que contém $\beta^2=0{,}25$. Se também entram os pares com um evento parcial (62 ciclos), a mediana agregada é $0{,}248$, mas a média por repetição fica instável ($0{,}22$; $4{,}3$; $0{,}97$; $0{,}64$; $3{,}4$, média $1{,}9$, $\mathrm{IC}_{95\%}=[-0{,}35;\,4{,}15]$), porque um único evento parcial multiplica $\mathcal{U}$ por 10 ou mais (item 4.3). Duas ressalvas: (a) só os primeiros $\approx30$~s depois da entrada do fluxo 2 estão acima do piso de ruído, então são poucos ciclos por repetição e o IC é largo; (b) a injustiça residual no regime permanente é limitada pela cwnd inteira, e não por $\beta^2$.
 
 \section{Parte 5: Leis de escala janela × perda}
 

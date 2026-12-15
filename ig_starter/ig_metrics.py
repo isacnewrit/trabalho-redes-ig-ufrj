@@ -114,7 +114,7 @@ def throughput_mbps(df: pd.DataFrame, t_from: float | None = None, t_to: float |
 
 # ----------------------------------------------------------------------------- TODO
 def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
-                    timeout_cwnd: int = 2) -> tuple[np.ndarray, np.ndarray]:
+                    timeout_cwnd: int = 2, min_gap: float = 0.15) -> tuple[np.ndarray, np.ndarray]:
     """Detecta reducoes de janela de UM fluxo.
 
     Parametros: t, cwnd (e opcionalmente ssthresh) de um fluxo, na ordem do CSV.
@@ -126,8 +126,49 @@ def detect_backoffs(t, cwnd, ssthresh=None, drop_frac: float = 0.2,
 
     Devolve (t_reducoes, t_timeouts), dois arrays de instantes em segundos.
     """
-    # TODO (Parte 4, pergunta 4.3)
-    raise NotImplementedError
+    t = np.asarray(t, float)
+    w = np.asarray(cwnd, float)
+    ss = np.full(w.size, np.nan) if ssthresh is None else np.asarray(ssthresh, float)
+    reducoes: list[float] = []
+    timeouts: list[float] = []
+    last = -np.inf
+    # Maquina de estados. "armado": acompanha o pico da cwnd desde a ultima reducao.
+    # Depois de uma reducao fica "desarmado" (recuperacao/PRR: a cwnd cai aos poucos) e so
+    # rearma quando a cwnd volta a subir (>= vale + 2), para nao contar a mesma perda duas vezes.
+    armado, pico, t_pico, vale = False, -np.inf, np.nan, np.inf
+    for k in range(w.size):
+        if not np.isfinite(w[k]):
+            continue
+        if k == 0 or not np.isfinite(w[k - 1]):
+            armado, pico, t_pico = True, w[k], t[k]
+            continue
+        # (a) timeout: a cwnd despenca para <= timeout_cwnd partindo de uma janela maior
+        if w[k] <= timeout_cwnd < w[k - 1] and w[k - 1] > 2 * timeout_cwnd:
+            if t[k] - last >= min_gap:
+                timeouts.append(t[k])
+                last = t[k]
+            armado, vale = False, w[k]
+            continue
+        if armado:
+            if w[k] >= pico:
+                pico, t_pico = w[k], t[k]
+            # (b) ssthresh mudou (ou passou a existir) e ficou abaixo da cwnd anterior
+            mudou = np.isfinite(ss[k]) and (not np.isfinite(ss[k - 1]) or ss[k] != ss[k - 1])
+            por_ssthresh = mudou and ss[k] < w[k - 1]
+            # (c) a cwnd caiu mais de drop_frac abaixo do pico (cobre o caso em que o ssthresh
+            #     se repete igual de um ciclo para o outro, comum com ciclos regulares)
+            por_queda = w[k] < (1.0 - drop_frac) * pico
+            if por_ssthresh or por_queda:
+                te = t[k] if por_ssthresh else t_pico
+                if te - last >= min_gap:
+                    reducoes.append(te)
+                    last = te
+                armado, vale = False, w[k]
+        else:
+            vale = min(vale, w[k])
+            if w[k] >= vale + 2:
+                armado, pico, t_pico = True, w[k], t[k]
+    return np.asarray(reducoes), np.asarray(timeouts)
 
 
 def sync_estimate(backoffs: list[tuple[float, str]], n: int, delta: float) -> tuple[float, float]:
