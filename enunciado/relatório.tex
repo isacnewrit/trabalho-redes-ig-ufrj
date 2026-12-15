@@ -1,0 +1,256 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{graphicx}
+\usepackage{float}   % necessario para a opcao [H]
+\usepackage{amsmath}
+\usepackage{hyperref}
+
+\title{Trabalho de Redes 2026/2 \\ Bufferbloat, controle de congestionamento e a geometria da informação do AIMD}
+\author{Marcus Vinícius, Isac Freire\\ \small{(adicionar demais membros do grupo)}}
+\date{Dezembro 2026}
+
+\begin{document}
+
+\maketitle
+
+\noindent \textbf{Repositório GitHub:} \url{https://github.com/isacnewrit/trabalho-redes-ig-ufrj}
+
+\tableofcontents
+
+%=====================================================================
+\section{Introdução}
+% Breve contexto: bufferbloat + geometria da informação do AIMD.
+
+O Bufferbloat é um fenômeno comum na área de Redes de Computadores que ocorre quando há na rede um excesso de armazenamento destinado aos buffers,
+o que pode acabar provocando um aumento do atraso e da latência, prejudicando a performance de certas aplicações.
+No algoritmo AIMD do TCP (Aumento Aditivo, Diminuição Multiplicativa), é fundamental para gerenciar o tráfego na rede e evitar o bufferbloat.
+
+%=====================================================================
+\section{Parte 1: Configuração}
+
+Os experimentos foram realizados em uma máquina física com sistema operacional \textbf{Ubuntu 24.04 LTS} e kernel Linux \textbf{6.8.0-48-generic}. O hardware conta com processador Intel com 8 Gbs de memória RAM, usados para executar os hosts virtuais e monitorar as várias métricas necessárias.
+
+Para montar a topologia haltere (\textit{dumbbell}) e coletar os dados, foram utilizados os seguintes pacotes:
+
+\begin{itemize}
+  \item \textbf{Mininet} (v.\ 2.3.0): cria os hosts virtuais ($h_1 \dots h_n$, $r$) e os switches ($s_1$, $s_2$);
+  \item \textbf{iproute2 / tc} (v.\ iproute2-6.19.0): configura atraso (\texttt{netem}), taxa de transmissão (\texttt{htb}) e filas no enlace gargalo;
+  \item \textbf{iperf3} (v.\ 3.20): gera os fluxos TCP com os algoritmos de controle de congestionamento avaliados;
+  \item \textbf{Python 3} (v.\ 3.14.4): executa os \textit{scripts} de automação e coleta de \texttt{cwnd}.
+\end{itemize}
+
+Com o ambiente devidamente configurado e as ferramentas de emulação e coleta validadas, apresenta-se a seguir a Parte 2 do trabalho.
+
+%=====================================================================
+\section{Parte 2: Bufferbloat e o dente de serra do Reno}
+
+Para estudar o efeito do tamanho do buffer, executamos o \texttt{dumbbell.py} com $q = 20$ e $q = 100$ pacotes,
+mantendo os demais parâmetros iguais: um fluxo TCP Reno, gargalo de 1,5 Mb/s,
+RTT de propagação de 20 ms e duração de 200 s.
+A topologia é apresentada na Figura 1.
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../ig_starter/dados/p2/figura_top_parte2.png}
+    \caption{Topologia da Parte 2}
+    \label{fig:top-parte2}
+\end{figure}
+
+O tamanho de cada buffer impactou nos fluxo de modo que
+o RTT médio, desvio padrão e o número de pacotes na fila foram menores para $q = 20$. O cwnd aumenta enquando o buffer se enche, a perda atualiza o cwnd descartando pacotes do buffer.
+Com isso o buffer volta a encher e o cwnd, filas e RTT voltam a subir, formando o dente de serra característico do TCP Reno.
+
+
+\subsection{Gráficos}
+
+O RTT medido antes do início do fluxo, com a fila vazia,
+foi de \textit{20,18}~ms, compatível com o atraso de propagação configurado de 20~ms.
+Durante o experimento, o gargalo encaminhou \textit{26.719} pacotes, o que
+corresponde a uma vazão aproximada de \textit{1,50}~Mb/s, igual à capacidade
+configurada do enlace. Foram descartados \textit{206} pacotes, cerca de
+\textit{0,77}\% dos que chegaram à fila. 
+
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth,height=0.42\textheight,keepaspectratio]{../ig_starter/dados/p2/q20/p2-q20.png}
+    \caption{Janela, fila e RTT com $q = 20$}
+    \label{fig:p2-q20}
+\end{figure}
+
+
+Na rodada com $q = 100$, o RTT antes do início do fluxo foi de \textit{20,12}~ms,
+também próximo do setado. O foram encaminhados \textit{26.872}
+pacotes, com vazão aproximada de \textit{1,51}~Mb/s e houveram \textit{127}
+pacotes descartados, cerca de \textit{0,47}\% dos que chegaram à fila. 
+
+Em comparação com
+$q = 20$, houve menos descartes devido ao buffer maior, mas praticamente nenhum ganho de vazão. Um buffer
+maior permite acumular mais pacotes antes da perda, o que pode elevar o atraso de
+fila para até cerca de \textit{800}~ms em teoria, contra cerca de \textit{160}~ms
+com $q = 20$.
+
+
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth,height=0.42\textheight,keepaspectratio]{../ig_starter/dados/p2/q100/p2-q100.png}
+    \caption{Janela, fila e RTT com $q = 100$}
+    \label{fig:p2-q100}
+\end{figure}
+
+
+Com q = 20, o RTT médio foi de 132,5 ms (desvio de 27,8 ms; máximo de 174,0 ms). 
+Com q = 100, foi de 590,3 ms (desvio de 127,3 ms; máximo de 797,0 ms).
+Cada pacote na fila acrescenta 8 ms, logo RTT ≈ 20 ms + 8 ms × pacotes na fila. 
+Os máximos medidos ficam próximos dos teóricos (180 ms e 820 ms).
+
+\subsection{Respostas}
+% Interface do buffer e do atraso; motivo do atraso no emissor.
+
+\paragraph{[2.1]}
+s1-eth2
+
+Tanto o buffer de q pacotes quanto a taxa de transmissão bw
+são aplicados na interface s1-eth2 quando há um único emissor, 
+pois essa é a interface de saída do enlace de gargalo no sentido de s1 para s2. 
+
+O $netem$ é responsável por simular o atraso de propagação
+dos pacotes de h1 para s1. Ele permite liberar o h1 para
+trabalhar no proximo pacote ao mesmo tempo que faz contagem dos que
+já foram enviados, mas ainda não chegaram na fila.
+
+\paragraph{[2.2]}
+RTT média: 590,3 ms | desvio: 127,3 ms | máx: 797,0 ms.
+Fila média: 74,9 pacotes | máx: 100 pacotes | RTT estimado: 619,4 ms.
+
+Com q = 20, o RTT médio do ping foi de 132,5 ms, com desvio padrão de 27,8 ms. Com q = 100, foi de 590,3 ms, com desvio padrão de 127,3 ms. Como cada pacote na fila acrescenta cerca de 8 ms, tem-se RTT ≈ 20 ms + 8 ms × ocupação. As ocupações médias de 14,5 e 74,9 pacotes levam a estimativas de 136 ms e 619,4 ms, próximas dos valores medidos.
+
+\paragraph{[2.3]}
+Pico: 95,7 | vale: 47,7 | BDP+q: 102,5 | vale/pico: 0,50.
+
+Quando o caminho e a fila estão cheios, o próximo pacote é descartado. Esse é o pico, que em teoria corresponde a BDP + q. Para q = 100, o pico foi de 95,7, o vale de 47,7, BDP + q de 102,5 e a razão vale/pico de 0,50. Com q = 100, o pico medido ficou um pouco abaixo do teórico, e a razão entre vale e pico foi de 0,50, como prevê β = 1/2.
+
+\paragraph{[2.4]}
+Vazão: 1,43 Mb/s.
+Fila vazia em 0,63 das amostras | buffer mínimo RTTxC = 2,5 pacotes.
+
+Um buffer grande aumenta o atraso sem aumentar a vazão porque ele não torna o enlace mais rápido; apenas permite que mais pacotes esperem. Depois que o gargalo está sempre ocupado, cada pacote adicional na fila só faz os seguintes esperarem mais. Esse é o bufferbloat.
+
+\paragraph{[2.3]} % Pico e vale do dente de serra; comparação com BDP+q e beta=1/2.
+Pico 95.7 | vale 47.7 | BDP+q 102.5 | vale/pico 0.50
+
+Quando o caminho e a fila estão cheios, o próximo pacote é descartado. Esse é o pico, que em teoria corresponde a BDP + q.
+Com q = 100, o pico medido ficou um pouco abaixo do teórico, e a razão entre vale e pico foi de 0,50, como prevê betha = 1/2
+
+\paragraph{[2.4]} % Por que buffer grande aumenta atraso sem aumentar vazão; menor buffer (B=RTT*C).
+vazao 1.43 Mb/s | fila vazia em 0.63 das amostras | buffer minimo RTT*C = 2.5 pacotes
+
+
+Um buffer grande aumenta o atraso sem aumentar a vazão porque ele não torna o enlace mais rápido; 
+apenas permite que mais pacotes esperem. Depois que o gargalo está sempre ocupado, 
+cada pacote adicional na fila só faz os seguintes esperarem mais. Esse é o bufferbloat.
+
+%=====================================================================
+\section{Parte 3: Aquecimento teórico e computacional}
+
+\paragraph{3.1} % Conferência dos números do exemplo (x=(8,2), x=(4,1), c=10); prova de U(lambda x) = U(x).
+
+\paragraph{3.2} % U para u=0.2, 0.1, 0.05 comparado com u^2; por que a razão por ciclo é beta^2.
+
+%=====================================================================
+\section{Parte 4: Medindo a decomposição pitagórica}
+
+\subsection{Gráficos}
+% Descomente quando os arquivos existirem.
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.8\textwidth]{p4-cwnd-reno-n2-B100.png}
+%     \caption{cwnd dos fluxos (n=2, Reno, B=100)}
+% \end{figure}
+%
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.8\textwidth]{p4-decomp-reno-n2-B100.png}
+%     \caption{U(t), I(t) e DIS(x(t)||x*)}
+% \end{figure}
+
+\subsection{Respostas}
+\paragraph{4.1} % Identificação visual dos eventos de perda.
+
+\paragraph{4.2} % Conferência numérica da identidade DIS = U + I.
+
+\paragraph{4.3} % Implementação de detect\_backoffs; previsão (i) vale?
+
+\paragraph{4.4} % Razão $U_{m+1}/U_m$ vs $\beta^2$ = 0.25, com IC 95\%, número de ciclos limpos.
+
+%=====================================================================
+\section{Parte 5: Leis de escala janela × perda}
+
+\subsection{Gráfico}
+% Descomente quando o arquivo existir.
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.8\textwidth]{p5-scaling.png}
+%     \caption{log(w) x log(p), Reno, reta ajustada e teórica, com barras de erro}
+% \end{figure}
+
+\subsection{Respostas}
+\paragraph{5.1} % Estimativa de alpha-chapéu, IC, comparação com lei de Mathis.
+
+\paragraph{5.2} % Número de eventos de perda por ponto; compromisso duração x precisão.
+
+%=====================================================================
+\section{Parte 6: Bônus e extras (opcional)}
+% Preencher apenas os itens escolhidos (B1, B2, ...), se houver.
+
+
+
+\paragraph{[B21]}
+Na rede com dois gargalos, as capacidades dos enlaces impõem $x_1 + x_2 \le 10$ Mb/s e $x_1 + x_3 \le 5$ Mb/s, ambas ativas no ótimo, de modo que $x_2 = 10 - x_1$ e $x_3 = 5 - x_1$ para $0 < x_1 < 5$.
+$$
+\frac{1}{x_1^\alpha} = \frac{1}{(10 - x_1)^\alpha} + \frac{1}{(5 - x_1)^\alpha}
+$$
+
+\paragraph{$\alpha = 1$ (justiça proporcional)}
+A condição KKT reduz-se a $3x_1^2 - 30x_1 + 50 = 0$, dando $x_1^\star = 5 - 5\sqrt{3}/3 \approx 2{,}11$ Mb/s e $x^\star \approx (2{,}11;\ 7{,}89;\ 2{,}89)$ Mb/s (obtido na iteração 24, com norma do gradiente $1{,}2 \times 10^{-7}$).
+$$
+\frac{1}{x_1} = \frac{1}{10 - x_1} + \frac{1}{5 - x_1}
+$$
+
+\paragraph{$\alpha = 2$}
+Resolvendo numericamente a condição de otimalidade em $(0, 5)$, obtém-se $x^\star \approx (2{,}43;\ 7{,}57;\ 2{,}57)$ Mb/s (obtido na iteração 26, com norma do gradiente $1{,}5 \times 10^{-6}$).
+$$
+\frac{1}{x_1^2} = \frac{1}{(10 - x_1)^2} + \frac{1}{(5 - x_1)^2}
+$$
+
+\paragraph{$\alpha \to \infty$ (justiça max-min)}
+No limite, o termo do enlace menos restritivo desaparece e resta $x_1^\star = 2{,}5$ Mb/s, resultando em $x^\star = (2{,}5;\ 7{,}5;\ 2{,}5)$ Mb/s, o mesmo obtido em duas iterações de water-filling ao saturar primeiro o enlace de $5$ Mb/s com $x_1 = x_3 = 2{,}5$ Mb/s e depois alocar os $7{,}5$ Mb/s restantes ao fluxo $2$.
+$$
+x_1^\star = 5 - x_1^\star
+$$
+
+
+
+
+
+
+
+
+
+\section{Parte 7: Trilha de pesquisa (opcional)}
+% Preencher apenas se escolhido (R1, R2, ...).
+
+\section{Reprodutibilidade}
+% Scripts usados (run\_p2.sh, run\_p4.sh, run\_p5.sh, plot\_all.sh),
+% número de repetições por configuração, rodadas descartadas e por quê.
+
+\section{Declaração de contribuição}
+% Um parágrafo por membro do grupo.
+
+\end{document}
