@@ -1,50 +1,109 @@
-# Trabalho de Redes — IC/UFRJ
+# Trabalho de Redes UFRJ
 
-**Bufferbloat, controle de congestionamento e a geometria da informação do AIMD**
+Bufferbloat, controle de congestionamento e a geometria da informação do AIMD.
 
-Material de apoio do trabalho prático de Redes de Computadores. Os alunos usam o Mininet
-para emular um roteador gargalo e medir, no kernel Linux real, a janela de
-congestionamento de vários fluxos TCP. Depois testam previsões da geometria da informação
-do AIMD: a decomposição pitagórica da divergência de Itakura–Saito em injustiça +
-ineficiência, a contração da injustiça por β² a cada ciclo, as leis de escala janela ×
-perda e o efeito da sincronização de perdas sobre a justiça entre RTTs.
+**Autores:** Marcus Vinícius, Isac Freire _(adicionar demais membros do grupo)_
+**Repositório:** https://github.com/isacnewrit/trabalho-redes-ig-ufrj
 
-## Conteúdo
+A criação do ambiente, as configurações e a estrutura do trabalho foram baseadas
+no repositório `trabalho-redes-ig`, disponibilizado na disciplina de Redes de Computadores (UFRJ).
 
-| pasta | o que tem |
-|---|---|
-| [`enunciado/`](enunciado/) | enunciado em LaTeX (`main.tex`) e em PDF (`enunciado.pdf`) |
-| [`ig_starter/`](ig_starter/) | código inicial: topologia haltere, monitor de cwnd, métricas, gráficos e verificações numéricas da teoria — ver o [README](ig_starter/README.md) |
+Código das Partes 2 a 5 do enunciado e dos bônus da Parte 6. Testado no Ubuntu 24.04 com Python 3.
 
-O enunciado é autocontido: a teoria está na Seção 3 e as derivações no Apêndice C. O
-código da primeira parte (bufferbloat: `bufferbloat.py`, `run.sh`, `monitor.py`, …) é o
-do projeto de bufferbloat da disciplina, distribuído à turma pelo professor.
-
-## Começo rápido
-
-No Ubuntu 24.04 (testado; a VM Vagrant com Ubuntu 20.04 pode funcionar, mas não é testada):
+## Instalação
 
 ```bash
 sudo apt install mininet openvswitch-switch openvswitch-testcontroller iperf iperf3 \
      ethtool git python3-numpy python3-pandas python3-matplotlib
-git clone https://github.com/danielsadoc/trabalho-redes-ig
-cd trabalho-redes-ig/ig_starter
-sudo python3 dumbbell.py --n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 \
-     --stagger 15 --duration 120 --qmon --out dados/teste
-python3 plot_cwnd.py dados/teste -o teste.png
+sudo modprobe -a sch_netem sch_red  # se falhar: sudo apt install linux-modules-extra-$(uname -r)
+sudo modprobe tcp_scalable           # para a Parte 5
 ```
 
-## Testes automáticos
 
-* **Mininet (dumbbell.py)** roda a cada mudança no código: atraso por fluxo, RED, perda
-  aleatória e um cenário da Parte 4, com verificações de RTT, perdas e qdisc.
-* **Experimentos de referência** (disparo manual na aba *Actions*) roda versões curtas
-  das Partes 2, 4, 5 e 6 e guarda os dados como artefatos.
+## Estrutura
 
-## Compilar o enunciado
+O relatório completo está na pasta `enunciado/`. Os resultados gerados e os scripts de
+análise de cada parte ficam em pastas separadas dentro de `dados/`.
+
+```
+ig_starter/
+├── dumbbell.py, plot_cwnd.py, ig_metrics.py, ...   # arquivos base (tabela abaixo)
+├── enunciado/                                      # relatório completo
+└── dados/
+    ├── p2/   parte2.py   # análise da Parte 2
+    ├── p3/   parte3.py   # AIMD ideal e injustiça
+    ├── p4/   __________
+    ├── p5/   __________
+    └── p6/   parte6.py   # bônus B21 (check)
+```
+
+### Arquivos adicionados pelo grupo
+
+| arquivo | o que faz |
+|---|---|
+| `dados/p2/parte2.py` | RTT, fila, pico/vale do dente de serra e vazão das rodadas `q20` e `q100` (itens 2.2 a 2.4) |
+| `dados/p3/parte3.py` | AIMD ideal a partir de (8, 2), com `U` e `I` por passo e a comparação de `U` com `u²` (itens 3.1 e 3.2) |
+| `dados/p6/parte6.py` | bônus _(descrever)_ |
+| _(Partes 4 e 5)_ | _(a preencher)_ |
+
+### Arquivos base (UFRJ)
+
+| arquivo | o que faz |
+|---|---|
+| `dumbbell.py` | topologia haltere com `n` emissores; RTT por fluxo; gargalo com taxa `C`, buffer `B`, RED ou perda aleatória; inicia os fluxos escalonados e os monitores; grava CSVs e `metadata.json` |
+| `cwnd_monitor.py` | amostra `ss -tin` dentro do host emissor (chamado pelo `dumbbell.py`) |
+| `ig_metrics.py` | injustiça `U`, ineficiência `I`, `D_IS`, leitura e alinhamento dos CSVs. **Dois TODOs fazem parte do trabalho**: `detect_backoffs` (Parte 4) e `sync_estimate` (bônus de sincronização) |
+| `plot_cwnd.py` | gráfico da cwnd por fluxo, mais a fila (`--qmon`) e o RTT do ping (`--ping`) quando houver |
+| `run_p4.sh` | varredura de exemplo da Parte 4, com repetições e retomada |
+| `simula_aimd.py` | verificação numérica da teoria (Seção 3 do enunciado): identidade pitagórica, contração por β², expoentes binomiais, interpolação por sincronização parcial; `--skip-interpolation` pula a parte mais lenta |
+| `simula_cubic.py` | expoente 4/3 do CUBIC sob perda periódica |
+
+## Como rodar
+
+Todos os comandos partem de `ig_starter/`. O `dumbbell.py` precisa de `sudo`; os scripts de
+análise (`parteN.py`) não.
 
 ```bash
-cd enunciado && pdflatex main.tex && pdflatex main.tex
-```
+# Parte 2: um fluxo Reno, gargalo de 1,5 Mb/s; compara buffers de 20 e 100 pacotes,
+# com gráfico de janela, fila e RTT
+sudo python3 dumbbell.py --n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 20 \
+     --duration 200 --qmon --ping --out dados/p2/q20
+python3 plot_cwnd.py dados/p2/q20 -o dados/p2/q20/p2-q20.png
 
-Também compila no Overleaf sem ajustes.
+sudo python3 dumbbell.py --n 1 --cc reno --rtt-ms 20 --bw 1.5 --buffer 100 \
+     --duration 200 --qmon --ping --out dados/p2/q100
+python3 plot_cwnd.py dados/p2/q100 -o dados/p2/q100/p2-q100.png
+
+python3 dados/p2/parte2.py
+
+
+# Parte 3: o desenho do AIMD
+sudo python3 dumbbell.py --n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 \
+     --duration 200 --out dados/p3/reno-n2-q100
+
+python3 dados/p3/parte3.py    # salva dados/p3/reno-n2-q100/aimd_ideal.png
+
+
+# Parte 4: dois fluxos Reno, RTT 40 ms, 10 Mb/s, buffer de 100 pacotes, inícios a cada 15 s
+sudo python3 dumbbell.py --n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 \
+     --stagger 15 --duration 120 --qmon --out dados/p4/reno-n2-B100/rep1
+python3 plot_cwnd.py dados/p4/reno-n2-B100/rep1 -o p4-cwnd-reno-n2-B100.png
+# análise: (a preencher)
+
+
+# Parte 5: um fluxo Reno com 0,05% de perda aleatória no gargalo (--loss é em PORCENTO)
+sudo python3 dumbbell.py --n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 \
+     --loss 0.05 --duration 300 --out dados/p5/reno-p5e-4/rep1
+# análise: (a preencher)
+
+
+# Parte 6, bônus de sincronização: três fluxos Reno com RTTs 20/40/60 ms, RED no gargalo
+sudo python3 dumbbell.py --n 3 --cc reno --rtt-ms 20,40,60 --bw 10 --buffer 100 \
+     --red --duration 200 --out dados/p6/red-B100/rep1
+
+python3 dados/p6/parte6.py
+
+
+# todas as opções do dumbbell.py
+sudo python3 dumbbell.py -h
+```
