@@ -25,7 +25,7 @@
 
 O Bufferbloat é um fenômeno comum na área de Redes de Computadores que ocorre quando há na rede um excesso de armazenamento destinado aos buffers,
 o que pode acabar provocando um aumento do atraso e da latência, prejudicando a performance de certas aplicações.
-No algoritmo AIMD do TCP (Aumento Aditivo, Diminuição Multiplicativa), é fundamental para gerenciar o tráfego na rede e evitar o bufferbloat.
+((((((((((((((((((((No algoritmo AIMD do TCP (Aumento Aditivo, Diminuição Multiplicativa), é fundamental para gerenciar o tráfego na rede e evitar o bufferbloat.))))))))))))))))))))
 
 %=====================================================================
 \section{Parte 1: Configuração}
@@ -84,8 +84,8 @@ configurada do enlace. Foram descartados \textit{206} pacotes, cerca de
 
 
 Na rodada com $q = 100$, o RTT antes do início do fluxo foi de \textit{20,12}~ms,
-também próximo do setado. O foram encaminhados \textit{26.872}
-pacotes, com vazão aproximada de \textit{1,51}~Mb/s e houveram \textit{127}
+também próximo do setado. Foram encaminhados \textit{26.872}
+pacotes, com vazão aproximada de \textit{1,51}~Mb/s e houve \textit{127}
 pacotes descartados, cerca de \textit{0,47}\% dos que chegaram à fila. 
 
 Em comparação com
@@ -107,7 +107,7 @@ com $q = 20$.
 
 Com q = 20, o RTT médio foi de 132,5 ms (desvio de 27,8 ms; máximo de 174,0 ms). 
 Com q = 100, foi de 590,3 ms (desvio de 127,3 ms; máximo de 797,0 ms).
-Cada pacote na fila acrescenta 8 ms, logo RTT ≈ 20 ms + 8 ms × pacotes na fila. 
+Cada pacote na fila acrescenta 8 ms, logo RTT = 20 ms + 8 ms * pacotes na fila. 
 Os máximos medidos ficam próximos dos teóricos (180 ms e 820 ms).
 
 \subsection{Respostas}
@@ -129,24 +129,20 @@ já foram enviados, mas ainda não chegaram na fila.
 RTT média: 590,3 ms | desvio: 127,3 ms | máx: 797,0 ms.
 Fila média: 74,9 pacotes | máx: 100 pacotes | RTT estimado: 619,4 ms.
 
-Com q = 20, o RTT médio do ping foi de 132,5 ms, com desvio padrão de 27,8 ms. Com q = 100, foi de 590,3 ms, com desvio padrão de 127,3 ms. Como cada pacote na fila acrescenta cerca de 8 ms, tem-se RTT ≈ 20 ms + 8 ms × ocupação. As ocupações médias de 14,5 e 74,9 pacotes levam a estimativas de 136 ms e 619,4 ms, próximas dos valores medidos.
+Com q = 20, o RTT médio do ping foi de 132,5 ms, 
+com desvio padrão de 27,8 ms. Com q = 100, foi de 590,3 ms, 
+com desvio padrão de 127,3 ms. 
+Como cada pacote na fila acrescenta cerca de 8 ms, 
+tem-se RTT \approx 20 ms + 8 ms * ocupação. 
+As ocupações médias de 14,5 e 74,9 pacotes 
+levam a estimativas de 136 ms e 619,4 ms, próximas dos valores medidos.
 
-\paragraph{[2.3]}
-Pico: 95,7 | vale: 47,7 | BDP+q: 102,5 | vale/pico: 0,50.
-
-Quando o caminho e a fila estão cheios, o próximo pacote é descartado. Esse é o pico, que em teoria corresponde a BDP + q. Para q = 100, o pico foi de 95,7, o vale de 47,7, BDP + q de 102,5 e a razão vale/pico de 0,50. Com q = 100, o pico medido ficou um pouco abaixo do teórico, e a razão entre vale e pico foi de 0,50, como prevê β = 1/2.
-
-\paragraph{[2.4]}
-Vazão: 1,43 Mb/s.
-Fila vazia em 0,63 das amostras | buffer mínimo RTTxC = 2,5 pacotes.
-
-Um buffer grande aumenta o atraso sem aumentar a vazão porque ele não torna o enlace mais rápido; apenas permite que mais pacotes esperem. Depois que o gargalo está sempre ocupado, cada pacote adicional na fila só faz os seguintes esperarem mais. Esse é o bufferbloat.
 
 \paragraph{[2.3]} % Pico e vale do dente de serra; comparação com BDP+q e beta=1/2.
 Pico 95.7 | vale 47.7 | BDP+q 102.5 | vale/pico 0.50
 
 Quando o caminho e a fila estão cheios, o próximo pacote é descartado. Esse é o pico, que em teoria corresponde a BDP + q.
-Com q = 100, o pico medido ficou um pouco abaixo do teórico, e a razão entre vale e pico foi de 0,50, como prevê betha = 1/2
+Com q = 100, o pico medido ficou um pouco abaixo do teórico, e a razão entre vale e pico foi de 0,50, como prevê $\beta = 1/2$
 
 \paragraph{[2.4]} % Por que buffer grande aumenta atraso sem aumentar vazão; menor buffer (B=RTT*C).
 vazao 1.43 Mb/s | fila vazia em 0.63 das amostras | buffer minimo RTT*C = 2.5 pacotes
