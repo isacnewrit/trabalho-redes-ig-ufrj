@@ -1,0 +1,71 @@
+name: Parte 4 (Reno, n=2, B=100, 5 repeticoes)
+
+# Disparo manual: aba Actions > "Parte 4 (...)" > Run workflow.
+# Cada repeticao roda num runner Ubuntu 24.04 separado, em paralelo (~6 min no total).
+# Resultado: artefato "dados-p4" com dados/p4/reno-n2-B100/rep1..rep5
+# (flow*.csv, queue.csv, metadata.json, iperf_flow*.json e o grafico de cwnd de cada rodada).
+on:
+  workflow_dispatch:
+    inputs:
+      reps:
+        description: "Repeticoes (lista JSON)"
+        default: "[1, 2, 3, 4, 5]"
+
+jobs:
+  rodada:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: ${{ fromJSON(github.event.inputs.reps) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Mininet e dependencias
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends mininet openvswitch-switch \
+               openvswitch-testcontroller iperf3 ethtool iputils-ping sysstat python3-pip
+          sudo python3 -m pip install -q --break-system-packages numpy pandas matplotlib
+          sudo systemctl start openvswitch-switch || sudo service openvswitch-switch start
+          for m in sch_netem sch_red; do
+            sudo modprobe $m || { sudo apt-get install -y -q linux-modules-extra-$(uname -r) && sudo modprobe $m; }
+          done
+          sudo sysctl -w net.ipv4.tcp_no_metrics_save=1
+          uname -r; nproc
+
+      - name: Rodar dumbbell.py (rep ${{ matrix.rep }})
+        working-directory: ig_starter
+        run: |
+          out=dados/p4/reno-n2-B100/rep${{ matrix.rep }}
+          sudo mn -c >/dev/null 2>&1 || true
+          mpstat 5 > /tmp/cpu.txt &              # sanidade: CPU durante a rodada
+          sudo python3 dumbbell.py --n 2 --cc reno --rtt-ms 40 --bw 10 --buffer 100 \
+               --stagger 15 --duration 120 --qmon --out $out
+          kill %1 || true
+          sudo chown -R "$(id -u):$(id -g)" dados
+          cp /tmp/cpu.txt $out/cpu_mpstat.txt
+          python3 plot_cwnd.py $out -o $out/cwnd.png
+
+      - name: Guardar dados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p4-rep${{ matrix.rep }}
+          path: ig_starter/dados/p4
+
+  juntar:
+    needs: rodada
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: p4-rep*
+          merge-multiple: true
+          path: dados/p4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dados-p4
+          path: dados/p4
