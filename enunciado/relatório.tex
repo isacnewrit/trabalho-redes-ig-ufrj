@@ -6,6 +6,9 @@
 \usepackage{float}   % necessario para a opcao [H]
 \usepackage{hyperref}
 \usepackage{amsmath}
+\usepackage{xcolor}
+% marca os numeros que ainda faltam (saida do parte5.py); apagar quando preencher
+\newcommand{\preencher}[1]{\textcolor{red}{\textbf{[#1]}}}
 
 \title{Trabalho de Redes 2026/2 \\ Bufferbloat, controle de congestionamento e a geometria da informação do AIMD}
 \author{Ana Luisa dos Santos Barbosa, Isac Freire, Marcus Vinícius \\ \small{(adicionar demais membros do grupo)}}
@@ -211,18 +214,28 @@ Para cada repetição, $\mathcal{U}$ foi amostrada antes de cada perda e a razã
 
 \section{Parte 5: Leis de escala janela × perda}
 
+Um único fluxo Reno atravessa o gargalo, com perda aleatória independente por pacote na saída do switch (\texttt{netem loss}). Para que quase todas as perdas fossem as aleatórias, usamos uma capacidade alta (50~Mb/s) e um buffer grande (2000 pacotes). O RTT de propagação é 100~ms e cada rodada dura 200~s. Medimos quatro valores de $p$ ($2\times10^{-4}$, $10^{-3}$, $5\times10^{-3}$ e $2\times10^{-2}$, ou seja, \texttt{--loss} 0,02; 0,1; 0,5 e 2 em porcento), com \preencher{3} repetições cada, por \texttt{run\_p5.sh} (ou pelo workflow \texttt{parte5.yml}). A análise está em \texttt{dados/p5/parte5.py}.
+
 \subsection{Gráfico}
-% Descomente quando o arquivo existir.
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.8\textwidth]{p5-scaling.png}
-%     \caption{log(w) x log(p), Reno, reta ajustada e teórica, com barras de erro}
-% \end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../ig_starter/dados/p5/p5-scaling.png}
+    \caption{Janela média contra probabilidade de perda (Reno, escala log-log). Pontos cinza: cada repetição; azul: média com IC 95\%; linha azul: ajuste; tracejado: lei de Mathis $1{,}22/\sqrt{p}$.}
+    \label{fig:p5}
+\end{figure}
 
 \subsection{Respostas}
 \paragraph{5.1} % Estimativa de alpha-chapéu, IC, comparação com lei de Mathis.
+Em cada rodada calculamos a janela média $\bar w$ (média de \texttt{cwnd\_pkts} depois dos primeiros 20~s, para tirar o slow start) e ajustamos, por mínimos quadrados, a reta $\log \bar w = a + b \log p$ usando todas as rodadas. O IC 95\% de $b$ vem do erro padrão da regressão, e o de $\hat\alpha = -1/b$ da transformação dos extremos.
+
+\preencher{tabela das linhas [5.1]: p, $\bar w$ $\pm$ IC, Mathis, razão medido/Mathis}
+
+A inclinação foi \preencher{b $\pm$ IC} ($R^2 =$ \preencher{R2}), o que dá $\hat\alpha =$ \preencher{alfa} (IC 95\%: \preencher{lo} a \preencher{hi}), contra $\alpha = 2$ previsto para o Reno. \preencher{comparar com Mathis: a constante ajustada foi X contra 1,22; em que p o medido se afasta mais e por quê (com p alto, janelas pequenas e timeouts; com p baixo, poucos eventos)}
 
 \paragraph{5.2} % Número de eventos de perda por ponto; compromisso duração x precisão.
+\preencher{tabela das linhas [5.2]: reduções e timeouts por rodada para cada p}
+
+O número de perdas por rodada cresce com $p$: com $p = 2\times10^{-4}$ há só \preencher{N} reduções em 180~s, e a janela média de uma rodada tem erro relativo da ordem de $1/\sqrt{N} \approx$ \preencher{\%}. Com $p = 2\times10^{-2}$ há \preencher{N} reduções, mas também \preencher{T} timeouts, que o modelo não inclui. O erro de $\hat\alpha$ cai como $1/\sqrt{\text{duração}}$: dobrar a precisão custa quadruplicar o tempo de máquina. O \texttt{simula\_aimd.py} usa $2\times10^5$ RTTs por ponto; com o srtt medido de \preencher{ms}~ms, isso corresponderia a \preencher{h} horas por rodada, contra 200~s (cerca de \preencher{RTTs} RTTs) no nosso experimento.
 
 \section{Parte 6: Bônus e extras (opcional)}
 % Preencher apenas os itens escolhidos (B1, B2, ...), se houver.
