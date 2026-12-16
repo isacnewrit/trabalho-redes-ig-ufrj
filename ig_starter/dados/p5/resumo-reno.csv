@@ -1,0 +1,13 @@
+run,cc,p,rtt_prop_ms,bw,w_media,srtt_ms,reducoes,timeouts,duracao_s,vazao_mbps
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p2e-4/rep1,reno,0.0002,100.0,50.0,95.01215114020974,100.44051916994952,31,0,180.2258,10.97269403159814
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p2e-4/rep2,reno,0.0002,100.0,50.0,95.97630805082395,100.43607562558954,29,0,180.2198,11.078795115742
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p2e-4/rep3,reno,0.0002,100.0,50.0,104.31892101903757,100.45439002053615,27,0,180.1916,12.050943107225864
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p1e-3/rep1,reno,0.001,100.0,50.0,40.54367369589345,101.08896631520533,69,0,180.20000000000002,4.661756448390676
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p1e-3/rep2,reno,0.001,100.0,50.0,41.28751387347392,101.06544839067702,64,0,180.18990000000002,4.746620404362286
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p1e-3/rep3,reno,0.001,100.0,50.0,39.376914539400666,101.08402591564928,72,0,180.1933,4.5253209303564566
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p5e-3/rep1,reno,0.005,100.0,50.0,17.076799289717552,102.70820548249266,128,0,180.2197,1.9393044378611217
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p5e-3/rep2,reno,0.005,100.0,50.0,16.240122086570477,102.99309550499444,135,0,180.19050000000001,1.8408730759945722
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p5e-3/rep3,reno,0.005,100.0,50.0,17.241467340029967,102.93209506631888,131,0,180.2159,1.9561220069927234
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p2e-2/rep1,reno,0.02,100.0,50.0,8.236642068468068,106.4089183265827,193,3,180.2199,0.902192399396515
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p2e-2/rep2,reno,0.02,100.0,50.0,8.975027746947836,105.82878374028856,190,0,180.192,0.9879623512697566
+/home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/reno-p2e-2/rep3,reno,0.02,100.0,50.0,8.44632454923717,106.40954163661583,196,1,180.26540000000003,0.9258054402009479

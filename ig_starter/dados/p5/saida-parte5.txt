@@ -1,0 +1,32 @@
+===== Parte 5: reno, 12 rodadas =====
+            run      p  w_media  srtt_ms  reducoes  timeouts  vazao_mbps
+reno-p2e-4/rep1 0.0002    95.01    100.4        31         0       10.97
+reno-p2e-4/rep2 0.0002    95.98    100.4        29         0       11.08
+reno-p2e-4/rep3 0.0002    104.3    100.5        27         0       12.05
+reno-p1e-3/rep1  0.001    40.54    101.1        69         0       4.662
+reno-p1e-3/rep2  0.001    41.29    101.1        64         0       4.747
+reno-p1e-3/rep3  0.001    39.38    101.1        72         0       4.525
+reno-p5e-3/rep1  0.005    17.08    102.7       128         0       1.939
+reno-p5e-3/rep2  0.005    16.24      103       135         0       1.841
+reno-p5e-3/rep3  0.005    17.24    102.9       131         0       1.956
+reno-p2e-2/rep1   0.02    8.237    106.4       193         3      0.9022
+reno-p2e-2/rep2   0.02    8.975    105.8       190         0       0.988
+reno-p2e-2/rep3   0.02    8.446    106.4       196         1      0.9258
+
+[5.1] janela media por p (IC 95% entre repeticoes) e lei de Mathis
+  p = 2e-04 | reps 3 | w =   98.44 +-  12.71 pacotes | Mathis 1,22/sqrt(p) =   86.27 | razao medido/Mathis = 1.14
+  p = 1e-03 | reps 3 | w =   40.40 +-   2.39 pacotes | Mathis 1,22/sqrt(p) =   38.58 | razao medido/Mathis = 1.05
+  p = 5e-03 | reps 3 | w =   16.85 +-   1.33 pacotes | Mathis 1,22/sqrt(p) =   17.25 | razao medido/Mathis = 0.98
+  p = 2e-02 | reps 3 | w =    8.55 +-   0.95 pacotes | Mathis 1,22/sqrt(p) =    8.63 | razao medido/Mathis = 0.99
+[5.1] inclinacao log w x log p = -0.532 +- 0.016 (IC 95%, 12 rodadas), R^2 = 0.9981
+[5.1] alpha_hat = -1/inclinacao = 1.88  (IC 95%: 1.82 a 1.94); teoria Reno: alpha = 2 (inclinacao -0,5)
+[5.1] constante ajustada: w = 1.036 * p^(-0.532); Mathis: w = 1,22 * p^(-0,5)
+[5.1] (conferencia) ajuste so das medias: inclinacao -0.532 +- 0.043, alpha 1.88, R^2 0.9993
+
+[5.2] eventos de perda por rodada (depois dos primeiros 20 s)
+  p = 2e-04 |   29.0 reducoes +  0.0 timeouts por rodada | ~  1794 RTTs (srtt medio 100 ms) | erro relativo esperado da media ~ 1/sqrt(eventos) = 18.6% | 2e5 RTTs = 5.6 h de experimento
+  p = 1e-03 |   68.3 reducoes +  0.0 timeouts por rodada | ~  1783 RTTs (srtt medio 101 ms) | erro relativo esperado da media ~ 1/sqrt(eventos) = 12.1% | 2e5 RTTs = 5.6 h de experimento
+  p = 5e-03 |  131.3 reducoes +  0.0 timeouts por rodada | ~  1752 RTTs (srtt medio 103 ms) | erro relativo esperado da media ~ 1/sqrt(eventos) = 8.7% | 2e5 RTTs = 5.7 h de experimento
+  p = 2e-02 |  193.0 reducoes +  1.3 timeouts por rodada | ~  1697 RTTs (srtt medio 106 ms) | erro relativo esperado da media ~ 1/sqrt(eventos) = 7.2% | 2e5 RTTs = 5.9 h de experimento
+
+grafico salvo em /home/runner/work/trabalho-redes-ig-ufrj/trabalho-redes-ig-ufrj/ig_starter/dados/p5/p5-scaling.png
