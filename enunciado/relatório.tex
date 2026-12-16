@@ -6,9 +6,6 @@
 \usepackage{float}   % necessario para a opcao [H]
 \usepackage{hyperref}
 \usepackage{amsmath}
-\usepackage{xcolor}
-% marca os numeros que ainda faltam (saida do parte5.py); apagar quando preencher
-\newcommand{\preencher}[1]{\textcolor{red}{\textbf{[#1]}}}
 
 \title{Trabalho de Redes 2026/2 \\ Bufferbloat, controle de congestionamento e a geometria da informação do AIMD}
 \author{Ana Luisa dos Santos Barbosa, Isac Freire, Marcus Vinícius \\ \small{(adicionar demais membros do grupo)}}
@@ -214,7 +211,11 @@ Para cada repetição, $\mathcal{U}$ foi amostrada antes de cada perda e a razã
 
 \section{Parte 5: Leis de escala janela × perda}
 
-Um único fluxo Reno atravessa o gargalo, com perda aleatória independente por pacote na saída do switch (\texttt{netem loss}). Para que quase todas as perdas fossem as aleatórias, usamos uma capacidade alta (50~Mb/s) e um buffer grande (2000 pacotes). O RTT de propagação é 100~ms e cada rodada dura 200~s. Medimos quatro valores de $p$ ($2\times10^{-4}$, $10^{-3}$, $5\times10^{-3}$ e $2\times10^{-2}$, ou seja, \texttt{--loss} 0,02; 0,1; 0,5 e 2 em porcento), com \preencher{3} repetições cada, por \texttt{run\_p5.sh} (ou pelo workflow \texttt{parte5.yml}). A análise está em \texttt{dados/p5/parte5.py}.
+Um único fluxo Reno atravessa o gargalo, com perda aleatória independente por pacote na saída do switch (\texttt{netem loss}). A capacidade é de 50~Mb/s e o buffer de 2000 pacotes, o RTT de propagação é 100~ms e cada rodada dura 200~s. Medimos quatro valores de $p$: $2\times10^{-4}$, $10^{-3}$, $5\times10^{-3}$ e $2\times10^{-2}$ (\texttt{--loss} 0,02; 0,1; 0,5 e 2, em porcento), com 3 repetições cada, num total de 12 rodadas. A análise está em \texttt{dados/p5/parte5.py}.
+
+As rodadas foram feitas pelo workflow \texttt{parte5.yml} do GitHub Actions, uma por máquina, em runners Ubuntu 24.04 com 4 vCPUs e kernel \texttt{7.0.0-1018-aws}. O mesmo experimento roda localmente com \texttt{run\_p5.sh}. A CPU ficou ociosa mais de 80\% do tempo em todas as rodadas.
+
+Conferimos que as perdas em regime vêm do \texttt{netem}, e não da fila. A vazão ficou entre 0,9 e 12~Mb/s, bem abaixo dos 50~Mb/s do enlace. A maior janela depois dos primeiros 20~s foi de 244 pacotes, muito abaixo de $\text{BDP} + B = 417 + 2000 = 2417$. Já no slow start a janela chegou a 3555 e 4812 pacotes em duas das três rodadas com $p = 2\times10^{-4}$, transbordando o buffer nos primeiros 2~s. Por isso descartamos os primeiros 20~s de cada rodada.
 
 \subsection{Gráfico}
 \begin{figure}[H]
@@ -226,16 +227,50 @@ Um único fluxo Reno atravessa o gargalo, com perda aleatória independente por 
 
 \subsection{Respostas}
 \paragraph{5.1} % Estimativa de alpha-chapéu, IC, comparação com lei de Mathis.
-Em cada rodada calculamos a janela média $\bar w$ (média de \texttt{cwnd\_pkts} depois dos primeiros 20~s, para tirar o slow start) e ajustamos, por mínimos quadrados, a reta $\log \bar w = a + b \log p$ usando todas as rodadas. O IC 95\% de $b$ vem do erro padrão da regressão, e o de $\hat\alpha = -1/b$ da transformação dos extremos.
+Em cada rodada calculamos a janela média $\bar w$, a média de \texttt{cwnd\_pkts} depois dos primeiros 20~s. Ajustamos por mínimos quadrados a reta $\log \bar w = a + b \log p$ usando as 12 rodadas. O IC 95\% de $b$ vem do erro padrão da regressão, e o de $\hat\alpha = -1/b$ da transformação dos extremos.
 
-\preencher{tabela das linhas [5.1]: p, $\bar w$ $\pm$ IC, Mathis, razão medido/Mathis}
+\begin{table}[H]
+\centering
+\begin{tabular}{cccc}
+\hline
+$p$ & $\bar w$ medido (pacotes, IC 95\%) & Mathis $1{,}22/\sqrt{p}$ & medido / Mathis \\
+\hline
+$2\times10^{-4}$ & $98{,}4 \pm 12{,}7$ & 86,3 & 1,14 \\
+$10^{-3}$        & $40{,}4 \pm 2{,}4$  & 38,6 & 1,05 \\
+$5\times10^{-3}$ & $16{,}9 \pm 1{,}3$  & 17,3 & 0,98 \\
+$2\times10^{-2}$ & $8{,}55 \pm 0{,}95$ & 8,63 & 0,99 \\
+\hline
+\end{tabular}
+\caption{Janela média por valor de $p$ (3 repetições cada) e previsão da lei de Mathis.}
+\end{table}
 
-A inclinação foi \preencher{b $\pm$ IC} ($R^2 =$ \preencher{R2}), o que dá $\hat\alpha =$ \preencher{alfa} (IC 95\%: \preencher{lo} a \preencher{hi}), contra $\alpha = 2$ previsto para o Reno. \preencher{comparar com Mathis: a constante ajustada foi X contra 1,22; em que p o medido se afasta mais e por quê (com p alto, janelas pequenas e timeouts; com p baixo, poucos eventos)}
+A inclinação foi $b = -0{,}532 \pm 0{,}016$ ($R^2 = 0{,}998$), o que dá $\hat\alpha = 1{,}88$ (IC 95\%: 1,82 a 1,94), contra $\alpha = 2$ previsto para o Reno. A reta ajustada é $\bar w = 1{,}04\,p^{-0{,}532}$, contra $1{,}22\,p^{-0{,}5}$ de Mathis.
+
+A lei de escala vale bem: em duas ordens de grandeza de $p$, a janela fica a no máximo 14\% da previsão de Mathis. Nos três valores mais altos de $p$, a diferença é de até 5\%. O IC de $\hat\alpha$ exclui o valor 2 por pouco, e o desvio vem sobretudo do ponto $p = 2\times10^{-4}$, que é também o mais ruidoso (IC de $\pm 13\%$). Sem esse ponto, a inclinação vai a $-0{,}519$ ($\hat\alpha = 1{,}93$); sem o ponto $p = 2\times10^{-2}$, vai a $-0{,}548$ ($\hat\alpha = 1{,}82$). Com só 3 repetições por ponto, a inclinação é sensível aos extremos.
+
+Há duas razões compatíveis com os dados para a janela ficar acima de Mathis no $p$ mais baixo. A constante 1,22 supõe perdas periódicas. Com perdas aleatórias, o intervalo entre perdas varia, e a janela média do Reno fica um pouco maior. Além disso, com só cerca de 29 perdas por rodada, poucos ciclos longos já puxam a média para cima. No outro extremo, com $p = 2\times10^{-2}$ e janelas de cerca de 8 pacotes, a recuperação fica mais difícil (houve timeouts). Isso puxa a janela para baixo, o que também inclina a reta.
 
 \paragraph{5.2} % Número de eventos de perda por ponto; compromisso duração x precisão.
-\preencher{tabela das linhas [5.2]: reduções e timeouts por rodada para cada p}
+\begin{table}[H]
+\centering
+\begin{tabular}{ccccc}
+\hline
+$p$ & reduções por rodada & timeouts por rodada & RTTs em regime & erro $\approx 1/\sqrt{\text{reduções}}$ \\
+\hline
+$2\times10^{-4}$ & 29,0  & 0   & 1794 & 19\% \\
+$10^{-3}$        & 68,3  & 0   & 1783 & 12\% \\
+$5\times10^{-3}$ & 131,3 & 0   & 1752 & 9\% \\
+$2\times10^{-2}$ & 193,0 & 1,3 & 1697 & 7\% \\
+\hline
+\end{tabular}
+\caption{Eventos de perda em 180~s de regime, média das 3 repetições.}
+\end{table}
 
-O número de perdas por rodada cresce com $p$: com $p = 2\times10^{-4}$ há só \preencher{N} reduções em 180~s, e a janela média de uma rodada tem erro relativo da ordem de $1/\sqrt{N} \approx$ \preencher{\%}. Com $p = 2\times10^{-2}$ há \preencher{N} reduções, mas também \preencher{T} timeouts, que o modelo não inclui. O erro de $\hat\alpha$ cai como $1/\sqrt{\text{duração}}$: dobrar a precisão custa quadruplicar o tempo de máquina. O \texttt{simula\_aimd.py} usa $2\times10^5$ RTTs por ponto; com o srtt medido de \preencher{ms}~ms, isso corresponderia a \preencher{h} horas por rodada, contra 200~s (cerca de \preencher{RTTs} RTTs) no nosso experimento.
+O número de reduções cresce com $p$, mas não na mesma proporção. Com $p = 2\times10^{-2}$, uma rodada envia cerca de 21~mil pacotes e o \texttt{iperf3} registrou cerca de 325 retransmissões, mas houve só 193 reduções. Várias perdas na mesma janela são recuperadas com uma única redução (SACK/NewReno). A lei de Mathis conta \emph{eventos} de perda, e não pacotes perdidos.
+
+A precisão é pior justamente onde há menos eventos. Com $p = 2\times10^{-4}$, as 29 reduções por rodada dão um erro relativo da ordem de $1/\sqrt{29} \approx 19\%$ na janela média de uma rodada. Isso aparece no IC de $\pm 13\%$ com 3 repetições, e esse ponto domina a incerteza de $\hat\alpha$. Como o erro cai com $1/\sqrt{\text{duração}}$, dobrar a precisão exige quadruplicar o tempo de máquina.
+
+O \texttt{simula\_aimd.py} usa $2\times10^5$ RTTs por ponto. Com o srtt medido, de 100 a 106~ms, isso daria de 5,6 a 5,9 horas por rodada, contra 200~s (cerca de 1800 RTTs em regime) no nosso experimento: mais de 100 vezes menos. Rodando as 12 rodadas em paralelo no Actions, o experimento inteiro levou cerca de 8~minutos. Para melhorar a estimativa, o mais eficiente seria alongar as rodadas com $p$ pequeno, que têm menos eventos por segundo.
 
 \section{Parte 6: Bônus e extras (opcional)}
 % Preencher apenas os itens escolhidos (B1, B2, ...), se houver.
