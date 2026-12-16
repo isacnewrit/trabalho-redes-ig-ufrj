@@ -33,7 +33,7 @@ ig_starter/
     ├── p2/   parte2.py   # análise da Parte 2
     ├── p3/   parte3.py   # AIMD ideal e injustiça
     ├── p4/   __________
-    ├── p5/   __________
+    ├── p5/   parte5.py   # lei de escala janela × perda (5.1 e 5.2)
     └── p6/   parte6.py   # bônus B21 (check)
 ```
 
@@ -91,10 +91,13 @@ python3 plot_cwnd.py dados/p4/reno-n2-B100/rep1 -o p4-cwnd-reno-n2-B100.png
 # análise: (a preencher)
 
 
-# Parte 5: um fluxo Reno com 0,05% de perda aleatória no gargalo (--loss é em PORCENTO)
-sudo python3 dumbbell.py --n 1 --cc reno --rtt-ms 100 --bw 50 --buffer 2000 \
-     --loss 0.05 --duration 300 --out dados/p5/reno-p5e-4/rep1
-# análise: (a preencher)
+# Parte 5: um fluxo Reno, RTT 100 ms, 50 Mb/s, buffer 2000, perda p = 2e-4, 1e-3, 5e-3, 2e-2
+# (--loss é em PORCENTO), 3 repetições de 200 s cada (~45 min) e a análise
+sudo ./run_p5.sh
+# análise (sem sudo): janela média, ajuste log-log, alpha com IC 95%, gráfico p5-scaling.png
+python3 dados/p5/parte5.py
+# sem VM: aba Actions > "Parte 5 (...)" > Run workflow; baixar o artefato dados-p5 e
+# descompactar em ig_starter/dados/p5/
 
 
 # Parte 6, bônus de sincronização: três fluxos Reno com RTTs 20/40/60 ms, RED no gargalo
