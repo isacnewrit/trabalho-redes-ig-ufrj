@@ -1,0 +1,85 @@
+name: Parte 5 (Reno, lei de escala, 4 valores de p x 3 repeticoes)
+
+# Disparo manual: aba Actions > "Parte 5 (...)" > Run workflow.
+# Cada rodada (um p, uma repeticao) roda num runner Ubuntu 24.04 separado, em paralelo
+# (~6 min no total, em vez de ~45 min em sequencia).
+# Resultado: artefato "dados-p5" com dados/p5/reno-p<p>/rep<k>/ e o grafico p5-scaling.png.
+on:
+  workflow_dispatch:
+    inputs:
+      cc:
+        description: "Algoritmo (reno; cubic ou scalable para os bonus B11/B12)"
+        default: "reno"
+      reps:
+        description: "Repeticoes (lista JSON)"
+        default: "[1, 2, 3]"
+
+jobs:
+  rodada:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # p (nome do diretorio) e loss em PORCENTO
+        ponto:
+          - { p: "2e-4", loss: "0.02" }
+          - { p: "1e-3", loss: "0.1" }
+          - { p: "5e-3", loss: "0.5" }
+          - { p: "2e-2", loss: "2" }
+        rep: ${{ fromJSON(github.event.inputs.reps) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Mininet e dependencias
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends mininet openvswitch-switch \
+               openvswitch-testcontroller iperf3 ethtool iputils-ping sysstat python3-pip
+          sudo python3 -m pip install -q --break-system-packages numpy pandas matplotlib
+          sudo systemctl start openvswitch-switch || sudo service openvswitch-switch start
+          for m in sch_netem tcp_scalable; do
+            sudo modprobe $m || { sudo apt-get install -y -q linux-modules-extra-$(uname -r) && sudo modprobe $m; }
+          done
+          sudo sysctl -w net.ipv4.tcp_no_metrics_save=1
+          uname -r; nproc
+
+      - name: Rodar dumbbell.py (p = ${{ matrix.ponto.p }}, rep ${{ matrix.rep }})
+        working-directory: ig_starter
+        run: |
+          out=dados/p5/${{ github.event.inputs.cc }}-p${{ matrix.ponto.p }}/rep${{ matrix.rep }}
+          sudo mn -c >/dev/null 2>&1 || true
+          mpstat 5 > /tmp/cpu.txt &              # sanidade: CPU durante a rodada
+          sudo python3 dumbbell.py --n 1 --cc ${{ github.event.inputs.cc }} --rtt-ms 100 --bw 50 \
+               --buffer 2000 --loss ${{ matrix.ponto.loss }} --duration 200 --out $out
+          kill %1 || true
+          sudo chown -R "$(id -u):$(id -g)" dados
+          cp /tmp/cpu.txt $out/cpu_mpstat.txt
+
+      - name: Guardar dados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p5-${{ matrix.ponto.p }}-rep${{ matrix.rep }}
+          path: ig_starter/dados/p5
+
+  juntar:
+    needs: rodada
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: p5-*
+          merge-multiple: true
+          path: ig_starter/dados/p5
+      - name: Analise e grafico
+        working-directory: ig_starter
+        run: |
+          python3 -m pip install -q --break-system-packages numpy pandas matplotlib
+          python3 dados/p5/parte5.py --cc ${{ github.event.inputs.cc }} | tee dados/p5/saida-parte5.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dados-p5
+          path: ig_starter/dados/p5
