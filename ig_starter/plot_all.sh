@@ -11,5 +11,4 @@ for d in dados/p4/*/; do
   [ -d "${d}rep1" ] && python3 analyze_p4.py "${d%/}" --plot-dir graficos > "graficos/log-$(basename "$d").txt"
 done
 # Parte 5
-[ -f analyze_p5.py ] && [ -d dados/p5 ] && python3 analyze_p5.py dados/p5 --plot-dir graficos
-echo "graficos em $(pwd)/graficos"
+ls -d dados/p5/reno-p*/rep* >/dev/null 2>&1 && python3 dados/p5/parte5.py -o graficos/p5-scaling.png > graficos/log-p5.txt
