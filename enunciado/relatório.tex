@@ -3,12 +3,12 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[portuguese]{babel}
-\usepackage{float}   % necessario para a opcao [H]
-\usepackage{hyperref}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
 \usepackage{amsmath}
 
 \title{Trabalho de Redes 2026/2 \\ Bufferbloat, controle de congestionamento e a geometria da informação do AIMD}
-\author{Ana Luisa dos Santos Barbosa, Isac Freire, Marcus Vinícius \\ \small{(adicionar demais membros do grupo)}}
+\author{Ana Luisa dos Santos Barbosa, Isac Freire, Luiz Ricardo, Marcus Vinícius, Pedro Arcanjo}
 \date{Dezembro 2026}
 
 \begin{document}
@@ -20,14 +20,21 @@
 \tableofcontents
 
 \section{Introdução}
-% Breve contexto: bufferbloat + geometria da informação do AIMD.
 
-O Bufferbloat é um fenômeno comum na área de Redes de Computadores que ocorre quando há na rede um excesso de armazenamento destinado aos buffers, o que pode acabar provocando um aumento do atraso e da latência, prejudicando a performance de certas aplicações. No algoritmo AIMD do TCP (Aumento Aditivo, Diminuição Multiplicativa), ele é fundamental para gerenciar o tráfego na rede e evitar o bufferbloat.
+O \textit{Bufferbloat} é um fenômeno comum na área de Redes de Computadores que ocorre quando há na rede um excesso de armazenamento destinado aos buffers, o que pode acabar provocando um aumento do atraso e da latência, prejudicando a performance de certas aplicações, mesmo sem nenhum ganho de vazão. O algoritmo AIMD (\textit{Additive Increase, Multiplicative Decrease}) do TCP --- aumento aditivo da janela de congestionamento a cada RTT e corte multiplicativo na detecção de perda --- é o mecanismo central de controle de congestionamento por trás desse comportamento, e sua dinâmica é o que o restante deste relatório investiga.
+
+Além de descrever o fenômeno qualitativamente, este trabalho usa uma ferramenta mais recente, a \emph{geometria da informação do AIMD}, que decompõe a distância entre o estado da rede e o ponto ótimo (justo e eficiente) em duas componentes ortogonais --- a injustiça $\mathcal{U}$ e a ineficiência $\mathcal{I}$ --- de modo que $D_{\mathrm{IS}} = \mathcal{U} + \mathcal{I}$ (uma ``decomposição pitagórica''). Essas previsões foram derivadas analiticamente, mas, até onde sabemos, nunca testadas empiricamente contra uma pilha TCP real --- é essa lacuna que o trabalho busca preencher, usando o kernel Linux de verdade (via Mininet), em vez de uma simulação.
+
+Três perguntas motivam o roteiro experimental:
+\begin{enumerate}
+    \item Com que velocidade a injustiça entre fluxos concorrentes converge a zero, e essa velocidade bate com a previsão teórica de contração por $\beta^2$ a cada ciclo de perda (Partes 3 e 4)?
+    \item Fluxos cujas perdas não são sincronizadas enviesam essa convergência, e em que direção (Parte 4, pergunta 4.3)?
+    \item Como a janela média de um único fluxo escala com a probabilidade de perda, e esse expoente bate com a lei de Mathis prevista para o Reno (Parte 5)?
+\end{enumerate}
+
+O restante do relatório segue a estrutura do enunciado: a Parte 1 descreve o ambiente; a Parte 2 estuda o bufferbloat e o dente de serra do Reno num cenário simples de um único fluxo; a Parte 3 formaliza a geometria da informação do AIMD; a Parte 4 testa essa teoria com dois fluxos concorrentes; a Parte 5 mede a lei de escala entre janela e perda; e a Parte 6 traz, como bônus, a alocação ótima numa rede com dois gargalos (B21).
 
 \section{Parte 1: Configuração}
-% Ambiente usado (VM, versão do Ubuntu, specs), pacotes instalados.
-% Esta parte é pré-requisito, não tem perguntas numeradas.
-
 Os experimentos da Parte 2 foram realizados em uma máquina física com sistema operacional \textbf{Ubuntu 24.04 LTS} e kernel Linux \textbf{7.0.0-48-generic} (conforme registrado nos arquivos \texttt{metadata.json} das rodadas), com processador Intel e 8~GB de memória RAM. Os experimentos da Parte 4 foram realizados em uma máquina virtual WSL2 com \textbf{Ubuntu 24.04.5 LTS}, kernel Linux \textbf{6.18.58.1-microsoft-standard-WSL2}, 16 CPUs lógicas e 7,8~GB de RAM. Em ambos os ambientes foram carregados os módulos de fila e controle de congestionamento (\texttt{sch\_netem}, \texttt{sch\_red} e \texttt{tcp\_scalable}) e configurado \texttt{net.ipv4.tcp\_no\_metrics\_save=1} para evitar reaproveitamento de \texttt{ssthresh}/\texttt{cwnd} entre rodadas.
 
 Para montar a topologia haltere (\textit{dumbbell}) e coletar os dados, foram utilizados os seguintes pacotes:
@@ -55,7 +62,6 @@ Para estudar o efeito do tamanho do buffer, executamos o \texttt{dumbbell.py} co
 O tamanho de cada buffer impactou os fluxos de modo que o RTT médio, desvio padrão e o número de pacotes na fila foram menores para $q = 20$. O \texttt{cwnd} aumenta enquanto o buffer se enche, e a perda atualiza o \texttt{cwnd} descartando pacotes do buffer. Com isso, o buffer volta a encher e o \texttt{cwnd}, filas e RTT voltam a subir, formando o dente de serra característico do TCP Reno.
 
 \subsection{Gráficos}
-% Inserir p2-q100.png e p2-q20.png
 
 O RTT medido antes do início do fluxo, com a fila vazia, foi de \textit{20,18}~ms, compatível com o atraso de propagação configurado de 20~ms. Durante o experimento, o gargalo encaminhou \textit{26.719} pacotes, o que corresponde a uma vazão aproximada de \textit{1,50}~Mb/s, igual à capacidade configurada do enlace. Foram descartados \textit{206} pacotes, cerca de \textit{0,77}\% dos que chegaram à fila.
 
@@ -78,12 +84,12 @@ Na rodada com $q = 100$, o RTT antes do início do fluxo foi de \textit{20,12}~m
 Com $q = 20$, o RTT médio foi de 132,5 ms (desvio de 27,8 ms; máximo de 174,0 ms). Com $q = 100$, foi de 590,3 ms (desvio de 127,3 ms; máximo de 797,0 ms). Cada pacote na fila acrescenta 8 ms, logo $\text{RTT} = 20\text{ ms} + 8\text{ ms} \times \text{pacotes na fila}$. Os máximos medidos ficam próximos dos teóricos (180 ms e 820 ms).
 
 \subsection{Respostas}
-\paragraph{2.1} % Interface do buffer e do atraso; motivo do atraso no emissor.
+\paragraph{2.1}
 Tanto a taxa de transmissão ($C = 1{,}5$~Mb/s, via \texttt{htb}) quanto o buffer de $q$ pacotes (via \texttt{pfifo limit q}) são aplicados na interface \texttt{s1-eth2}, que é a interface de saída do enlace gargalo no sentido $s_1 \to s_2$ quando há um único emissor (confirmado no campo \texttt{comandos\_tc} do \texttt{metadata.json}). Já o atraso de propagação de 20~ms é aplicado na interface de saída do emissor (\texttt{h1-eth0}), por meio da disciplina \texttt{netem} (\texttt{netem delay 20.0ms limit 100000}).
 
 O comentário no início do \texttt{dumbbell.py} explica o motivo técnico de o atraso ficar no emissor: no Mininet, emissor e ``roteador'' compartilham o mesmo kernel Linux. Em kernels recentes, o mecanismo \textit{TCP Small Queues} (TSQ) continua contabilizando no socket do emissor pacotes que ficam parados na fila do gargalo, limitando cada fluxo a poucos pacotes e impedindo que o buffer do gargalo encha ou descarte pacotes. Ao instalar o \texttt{netem} na saída do emissor, ele ``solta'' o pacote do socket no momento em que o enfileira, restaurando o comportamento de um roteador separado.
 
-\paragraph{2.2} % RTT médio e desvio padrão para q=20 e q=100; relação RTT x ocupação da fila.
+\paragraph{2.2}
 Com $q = 20$, o RTT médio do ping foi de $132{,}5$~ms, com desvio padrão de $27{,}8$~ms (máximo de $174{,}0$~ms). Com $q = 100$, o RTT médio subiu para $590{,}3$~ms, com desvio padrão de $127{,}3$~ms (máximo de $797{,}0$~ms).
 
 O RTT total é a soma do atraso de propagação com o atraso de fila, dado por $\text{atraso de fila} = \text{ocupação} / \text{taxa de serviço}$. Como cada pacote de $1500$~bytes ($12\,000$~bits) leva $12\,000 / (1{,}5 \times 10^6) = 8$~ms para ser transmitido no gargalo de $1{,}5$~Mb/s, temos:
@@ -92,7 +98,7 @@ O RTT total é a soma do atraso de propagação com o atraso de fila, dado por $
 \]
 Conferindo com os dados medidos: para $q = 20$, a ocupação média da fila foi de $14{,}5$ pacotes (máximo $20$), resultando em $\text{RTT}_{\text{est}} = 20 + 8 \times 14{,}5 = 136{,}0$~ms (vs.\ $132{,}5$~ms medido) e máximo teórico de $180$~ms (vs.\ $174{,}0$~ms); para $q = 100$, a ocupação média foi de $74{,}9$ pacotes (máximo $100$), levando a $\text{RTT}_{\text{est}} = 20 + 8 \times 74{,}9 = 619{,}4$~ms (vs.\ $590{,}3$~ms medido) e máximo teórico de $820$~ms (vs.\ $797{,}0$~ms).
 
-\paragraph{2.3} % Pico e vale do dente de serra; comparação com BDP+q e beta=1/2.
+\paragraph{2.3}
 Com $C = 1{,}5$~Mb/s e $\text{RTT}_{\text{prop}} = 20$~ms, o produto banda-atraso é $\text{BDP} = (1{,}5 \times 10^6 \times 0{,}02)/(1500 \times 8) = 2{,}5$ pacotes. Quando o enlace e o buffer estão cheios, o próximo pacote é descartado, definindo o pico teórico $\text{BDP} + q$ e o corte multiplicativo $\beta = 1/2$ no TCP Reno. Nos dados (após os 30~s iniciais, via \texttt{parte2.py}):
 \begin{itemize}
     \item Para $q = 20$: pico médio de $22{,}0$ pacotes e vale médio de $11{,}0$ pacotes, muito próximos do pico teórico $\text{BDP} + q = 22{,}5$, com razão $\text{vale/pico} = 0{,}50$ (exatamente $\beta = 1/2$).
@@ -100,7 +106,7 @@ Com $C = 1{,}5$~Mb/s e $\text{RTT}_{\text{prop}} = 20$~ms, o produto banda-atras
 \end{itemize}
 Essa relação $c = \text{BDP} + B$ é utilizada como capacidade efetiva em pacotes na Parte~4.
 
-\paragraph{2.4} % Por que buffer grande aumenta atraso sem aumentar vazão; menor buffer (B=RTT*C).
+\paragraph{2.4}
 Um buffer grande aumenta o atraso sem aumentar a vazão porque a capacidade de saída do enlace gargalo é fixa ($1{,}5$~Mb/s): uma vez que o enlace permanece ocupado durante todo o ciclo do dente de serra, pacotes adicionais apenas acumulam na fila e aumentam o tempo de espera de todos os pacotes subsequentes (fenômeno de \textit{bufferbloat}).
 
 Para manter o gargalo 100\% ocupado com um único fluxo TCP Reno (que reduz a janela pela metade na perda), o menor buffer necessário segue a regra $B = \text{RTT}_{\text{prop}} \cdot C = 0{,}02\text{ s} \times 1{,}5\text{ Mb/s} = 30\,000\text{ bits} = 2{,}5$~pacotes (ou seja, $B \ge 3$ pacotes). Nossos dados confirmam essa previsão: como tanto $q = 20$ quanto $q = 100$ estão muito acima de $2{,}5$ pacotes, a fila ficou vazia em apenas $0{,}60\%$ das amostras (para $q = 20$) e $0{,}63\%$ (para $q = 100$) após $t = 30$~s, e ambas as configurações atingiram exatamente o mesmo \textit{goodput} no \texttt{iperf3} ($1{,}43$~Mb/s; taxa bruta no enlace $\approx 1{,}50$~Mb/s), enquanto o RTT médio saltou mais de $4{,}4\times$ ($132{,}5$~ms para $590{,}3$~ms). \textit{Nota de sanidade:} cada configuração da Parte~2 foi executada em uma rodada (com \texttt{loadavg\_fim} elevado em $q = 100$, igual a $12{,}12$); ainda assim, a taxa bruta encaminhada pelo \texttt{htb} ($1{,}51$~Mb/s) e os limites de RTT e fila bateram com a teoria. Para a entrega final, recomenda-se repetir a Parte~2 com pelo menos 3 rodadas em máquina ociosa usando \texttt{sudo ./run\_p2.sh}.
@@ -143,7 +149,7 @@ Quando há uma perda sincronizada que atinge todos os fluxos ao mesmo tempo, tod
 de cada fluxo na rede se mantém igual à de antes da perda. Como $\mathcal{U}$ depende apenas dessas proporções, uma perda global não altera a injustiça.
 
 
-\paragraph{[3.2]} % U para u=0.2, 0.1, 0.05 comparado com u^2; por que a razão por ciclo é beta^2.
+\paragraph{[3.2]}
 
 Para $n = 2$, $\boldsymbol{\mu} = (1,1)$ e $\mathbf{x} = (1+u,\,1-u)$, a média aritmética vale $\mathrm{AM} = 1$ e a média geométrica vale $\mathrm{GM} = \sqrt{(1+u)(1-u)} = \sqrt{1-u^2}$.
 
@@ -226,7 +232,7 @@ Conferimos que as perdas em regime vêm do \texttt{netem}, e não da fila. A vaz
 \end{figure}
 
 \subsection{Respostas}
-\paragraph{5.1} % Estimativa de alpha-chapéu, IC, comparação com lei de Mathis.
+\paragraph{5.1}
 Em cada rodada calculamos a janela média $\bar w$, a média de \texttt{cwnd\_pkts} depois dos primeiros 20~s. Ajustamos por mínimos quadrados a reta $\log \bar w = a + b \log p$ usando as 12 rodadas. O IC 95\% de $b$ vem do erro padrão da regressão, e o de $\hat\alpha = -1/b$ da transformação dos extremos.
 
 \begin{table}[H]
@@ -250,7 +256,7 @@ A lei de escala vale bem: em duas ordens de grandeza de $p$, a janela fica a no 
 
 Há duas razões compatíveis com os dados para a janela ficar acima de Mathis no $p$ mais baixo. A constante 1,22 supõe perdas periódicas. Com perdas aleatórias, o intervalo entre perdas varia, e a janela média do Reno fica um pouco maior. Além disso, com só cerca de 29 perdas por rodada, poucos ciclos longos já puxam a média para cima. No outro extremo, com $p = 2\times10^{-2}$ e janelas de cerca de 8 pacotes, a recuperação fica mais difícil (houve timeouts). Isso puxa a janela para baixo, o que também inclina a reta.
 
-\paragraph{5.2} % Número de eventos de perda por ponto; compromisso duração x precisão.
+\paragraph{5.2}
 \begin{table}[H]
 \centering
 \begin{tabular}{ccccc}
@@ -321,13 +327,33 @@ Na forma de problema de minimização com restrições temos a seguinte função
 
 
 \section{Parte 7: Trilha de pesquisa (opcional)}
-% Preencher apenas se escolhido (R1, R2, ...).
 
 \section{Reprodutibilidade}
-% Scripts usados (run\_p2.sh, run\_p4.sh, run\_p5.sh, plot\_all.sh), 
-% número de repetições por configuração, rodadas descartadas e por quê.
+
+Todo o código e os dados brutos estão no repositório \url{https://github.com/isacnewrit/trabalho-redes-ig-ufrj}, derivado do \texttt{trabalho-redes-ig} fornecido pela disciplina. A pasta \texttt{ig\_starter/dados/pN} guarda, para cada parte $N$, os CSVs, os \texttt{metadata.json} de cada rodada e o script de análise \texttt{parteN.py}; a pasta \texttt{ig\_starter/graficos} guarda as figuras finais, geradas por \texttt{plot\_all.sh} a partir dos dados brutos, sem precisar rodar o Mininet de novo.
+
+\paragraph{Parte 2.} Script: \texttt{dumbbell.py} (parâmetros no \texttt{README.md}), seguido de \texttt{plot\_cwnd.py} e \texttt{dados/p2/parte2.py}. Uma rodada de 200~s para cada buffer ($q=20$ e $q=100$); nenhuma rodada foi descartada, mas, como registrado na resposta 2.4, recomendamos repetir com pelo menos 3 rodadas por buffer (via \texttt{sudo ./run\_p2.sh}, ainda não executado neste commit) para reportar intervalos de confiança como fizemos nas Partes 4 e 5.
+
+\paragraph{Parte 3.} Script: \texttt{dados/p3/parte3.py}, que conferiu os cálculos manuais da Seção~3 e gerou \texttt{aimd\_ideal.png} a partir de uma rodada auxiliar de verificação (\texttt{dados/p3/reno-n2-q100}); não há repetições porque a parte é analítica.
+
+\paragraph{Parte 4.} Script: \texttt{run\_p4.sh} (5 repetições, \texttt{rep1} a \texttt{rep5}) seguido de \texttt{analyze\_p4.py} (via \texttt{plot\_all.sh}), que usa \texttt{detect\_backoffs} de \texttt{ig\_metrics.py}. As 5 repetições foram mantidas; nenhuma foi descartada, conforme os critérios de sanidade da Parte~4 (vazão total entre 9,13 e 9,21~Mb/s, sem timeouts, \textit{load average} $\le 0{,}62$). Também disponível como \textit{workflow} do GitHub Actions (\texttt{.github/workflows/parte4.yml}).
+
+\paragraph{Parte 5.} As 12 rodadas (4 valores de $p$ $\times$ 3 repetições) foram executadas em paralelo pelo \textit{workflow} \texttt{.github/workflows/parte5.yml} do GitHub Actions, em \textit{runners} Ubuntu 24.04 (o mesmo experimento roda localmente com \texttt{run\_p5.sh}). Descartamos os primeiros 20~s de cada rodada (efeito do \textit{slow start} transbordando o buffer, ver Parte~5); nenhuma rodada completa foi descartada. Análise: \texttt{dados/p5/parte5.py}, que gera as duas tabelas e a Figura~\ref{fig:p5}.
+
+\paragraph{Parte 6 (B21).} Resolvido analiticamente (condições KKT) e numericamente, com o script \texttt{dados/p6/parte6.py}; sem necessidade de rodadas no Mininet.
+
+\paragraph{Para reproduzir do zero:} a partir de \texttt{ig\_starter/}, seguir o \texttt{README.md} para a instalação dos pacotes, rodar os comandos da seção ``Como rodar'' do mesmo arquivo (ou os \textit{workflows} do GitHub Actions equivalentes) e, por fim, \texttt{./plot\_all.sh} para regenerar todas as figuras a partir dos dados já coletados.
 
 \section{Declaração de contribuição}
-% Um parágrafo por membro do grupo.
+
+\textbf{Ana Luisa dos Santos Barbosa:} [descrever a contribuição].
+
+\textbf{Isac Freire:} [descrever a contribuição].
+
+\textbf{Luiz Ricardo}[descrever a contribuição]
+
+\textbf{Marcus Vinícius:} [Escrita do relatório, criação dos slides e alguns testes do código].
+
+\textbf{Pedro Arcanjo}[descrever a contribuição]
 
 \end{document}
