@@ -54,7 +54,7 @@ Para estudar o efeito do tamanho do buffer, executamos o \texttt{dumbbell.py} co
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth]{../ig_starter/dados/p2/figura_top_parte2.png}
+    \includegraphics[width=0.8\textwidth]{figuras/figura_top_parte2.png}
     \caption{Topologia da Parte 2}
     \label{fig:top-parte2}
 \end{figure}
@@ -67,7 +67,7 @@ O RTT medido antes do início do fluxo, com a fila vazia, foi de \textit{20,18}~
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth,height=0.42\textheight,keepaspectratio]{../ig_starter/dados/p2/q20/p2-q20.png}
+    \includegraphics[width=0.8\textwidth,height=0.42\textheight,keepaspectratio]{figuras/p2-q20.png}
     \caption{Janela, fila e RTT com $q = 20$}
     \label{fig:p2-q20}
 \end{figure}
@@ -76,7 +76,7 @@ Na rodada com $q = 100$, o RTT antes do início do fluxo foi de \textit{20,12}~m
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\textwidth,height=0.42\textheight,keepaspectratio]{../ig_starter/dados/p2/q100/p2-q100.png}
+    \includegraphics[width=0.8\textwidth,height=0.42\textheight,keepaspectratio]{figuras/p2-q100.png}
     \caption{Janela, fila e RTT com $q = 100$}
     \label{fig:p2-q100}
 \end{figure}
@@ -183,14 +183,14 @@ Ubuntu 24.04.5 LTS em uma VM WSL2 (16 CPUs lógicas, 7,8~GB de RAM), kernel Linu
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{../ig_starter/graficos/p4-cwnd-reno-n2-B100.png}
+    \includegraphics[width=0.95\textwidth]{figuras/p4-cwnd-reno-n2-B100.png}
     \caption{cwnd dos dois fluxos (Reno, $n=2$, $B=100$, repetição 1). Os triângulos marcam as reduções detectadas por \texttt{detect\_backoffs}; as linhas pontilhadas verticais, os eventos de perda.}
     \label{fig:p4-cwnd}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{../ig_starter/graficos/p4-decomp-reno-n2-B100.png}
+    \includegraphics[width=0.95\textwidth]{figuras/p4-decomp-reno-n2-B100.png}
     \caption{$\mathcal{U}(t)$, $\mathcal{I}(t)$ e $D_{\mathrm{IS}}(x(t)\|x^\star)=\mathcal{U}+\mathcal{I}$ em escala logarítmica (repetição 1).}
     \label{fig:p4-decomp}
 \end{figure}
@@ -226,7 +226,7 @@ Conferimos que as perdas em regime vêm do \texttt{netem}, e não da fila. A vaz
 \subsection{Gráfico}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\textwidth]{../ig_starter/dados/p5/p5-scaling.png}
+    \includegraphics[width=0.85\textwidth]{figuras/p5-scaling.png}
     \caption{Janela média contra probabilidade de perda (Reno, escala log-log). Pontos cinza: cada repetição; azul: média com IC 95\%; linha azul: ajuste; tracejado: lei de Mathis $1{,}22/\sqrt{p}$.}
     \label{fig:p5}
 \end{figure}
@@ -344,16 +344,14 @@ Todo o código e os dados brutos estão no repositório \url{https://github.com/
 
 \paragraph{Para reproduzir do zero:} a partir de \texttt{ig\_starter/}, seguir o \texttt{README.md} para a instalação dos pacotes, rodar os comandos da seção ``Como rodar'' do mesmo arquivo (ou os \textit{workflows} do GitHub Actions equivalentes) e, por fim, \texttt{./plot\_all.sh} para regenerar todas as figuras a partir dos dados já coletados.
 
-\section{Declaração de contribuição}
+\section*{Declaração de contribuição}
 
-\textbf{Ana Luisa dos Santos Barbosa:} [descrever a contribuição].
-
-\textbf{Isac Freire:} [descrever a contribuição].
-
-\textbf{Luiz Ricardo}[descrever a contribuição]
-
-\textbf{Marcus Vinícius:} [Escrita do relatório, criação dos slides e alguns testes do código].
-
-\textbf{Pedro Arcanjo}[descrever a contribuição]
+{\setlength{\parindent}{0pt}
+\textbf{Ana Luisa dos Santos Barbosa:} [descrever a contribuição].\par
+\textbf{Isac Freire:} [Escrita de relatório, parte 2 e questão bônus].\par
+\textbf{Luiz Ricardo:} [descrever a contribuição].\par
+\textbf{Marcus Vinícius:} [Escrita do relatório, criação dos slides e alguns testes do código].\par
+\textbf{Pedro Arcanjo:} [descrever a contribuição].
+}
 
 \end{document}
