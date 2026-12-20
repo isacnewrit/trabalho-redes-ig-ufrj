@@ -27,14 +27,19 @@ análise de cada parte ficam em pastas separadas dentro de `dados/`.
 
 ```
 ig_starter/
-├── dumbbell.py, plot_cwnd.py, ig_metrics.py, ...   # arquivos base (tabela abaixo)
-├── enunciado/                                      # relatório completo
+├── dumbbell.py, plot_cwnd.py, ig_metrics.py, ...   # arquivos base (tabela abaixo)                                    # relatório completo
+├── figuras   # imagens do relatório
 └── dados/
     ├── p2/   parte2.py   # análise da Parte 2
     ├── p3/   parte3.py   # AIMD ideal e injustiça
     ├── p4/   __________
     ├── p5/   parte5.py   # lei de escala janela × perda (5.1 e 5.2)
     └── p6/   parte6.py   # bônus B21 (check)
+enunciado/   
+    ├── relatório.pdf   
+    ├── relatório.tex
+    ├── main.tex  
+    └── enunciado.pdf  
 ```
 
 ### Arquivos adicionados pelo grupo
@@ -43,7 +48,7 @@ ig_starter/
 |---|---|
 | `dados/p2/parte2.py` | RTT, fila, pico/vale do dente de serra e vazão das rodadas `q20` e `q100` (itens 2.2 a 2.4) |
 | `dados/p3/parte3.py` | AIMD ideal a partir de (8, 2), com `U` e `I` por passo e a comparação de `U` com `u²` (itens 3.1 e 3.2) |
-| `dados/p6/parte6.py` | bônus _(descrever)_ |
+| `dados/p6/parte6.py` | bônus - Modelagem de rede e cálculo de fluxo baseado em justiça |
 | _(Partes 4 e 5)_ | _(a preencher)_ |
 
 ### Arquivos base (UFRJ)
