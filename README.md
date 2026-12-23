@@ -4,7 +4,9 @@ Bufferbloat, controle de congestionamento e a geometria da informação do AIMD.
 
 **Autores:** Ana Luisa dos Santos Barbosa, Isac Freire, Luiz Ricardo,
 Marcus Vinícius, Pedro Arcanjo
+├── 
 **Repositório:** https://github.com/isacnewrit/trabalho-redes-ig-ufrj
+├── 
 **Apresentação do Trabalho** https://www.youtube.com/watch?v=z4tpK_sM8gI
 
 A criação do ambiente, as configurações e a estrutura do trabalho foram baseadas no repositório `trabalho-redes-ig`, disponibilizado na disciplina de Redes de Computadores (UFRJ).
