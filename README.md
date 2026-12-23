@@ -8,7 +8,7 @@ Bufferbloat, controle de congestionamento e a geometria da informação do AIMD.
 A criação do ambiente, as configurações e a estrutura do trabalho foram baseadas
 no repositório `trabalho-redes-ig`, disponibilizado na disciplina de Redes de Computadores (UFRJ).
 
-Código das Partes 2 a 5 do enunciado e dos bônus da Parte 6. Testado no Ubuntu 24.04 com Python 3.
+Código, dados e análises das Partes 2 a 6. 
 
 ## Instalação
 
@@ -16,7 +16,7 @@ Código das Partes 2 a 5 do enunciado e dos bônus da Parte 6. Testado no Ubuntu
 sudo apt install mininet openvswitch-switch openvswitch-testcontroller iperf iperf3 \
      ethtool git python3-numpy python3-pandas python3-matplotlib
 sudo modprobe -a sch_netem sch_red  # se falhar: sudo apt install linux-modules-extra-$(uname -r)
-sudo modprobe tcp_scalable           # para a Parte 5
+sudo modprobe tcp_scalable          # para a Parte 5
 ```
 
 
@@ -30,12 +30,13 @@ ig_starter/
 ├── dumbbell.py, plot_cwnd.py, ig_metrics.py, ...   # arquivos base (tabela abaixo)                                    # relatório completo
 ├── figuras   # imagens do relatório
 └── dados/
-    ├── p2/   parte2.py   # análise da Parte 2
-    ├── p3/   parte3.py   # AIMD ideal e injustiça
-    ├── p4/   __________
-    ├── p5/   parte5.py   # lei de escala janela × perda (5.1 e 5.2)
-    └── p6/   parte6.py   # bônus B21 (check)
+    ├── p2/   parte2.py     # análise da Parte 2
+    ├── p3/   parte3.py     # AIMD ideal e injustiça
+    ├── p4/   rep1, rep2..  # dados das 5 rodadas 
+    ├── p5/   parte5.py     # lei de escala janela × perda (5.1 e 5.2)
+    └── p6/   parte6.py     # bônus B21 (check)
 enunciado/   
+    ├── figuras             #imagens do relatório pdf e tex
     ├── relatório.pdf   
     ├── relatório.tex
     ├── main.tex  
@@ -48,8 +49,10 @@ enunciado/
 |---|---|
 | `dados/p2/parte2.py` | RTT, fila, pico/vale do dente de serra e vazão das rodadas `q20` e `q100` (itens 2.2 a 2.4) |
 | `dados/p3/parte3.py` | AIMD ideal a partir de (8, 2), com `U` e `I` por passo e a comparação de `U` com `u²` (itens 3.1 e 3.2) |
+| `dados/p4/` | Dados das medições para cálculo e amostragem da decomposição pitagórica |
+| `dados/p5/parte5.py` | lei da escala, perda e medições |
 | `dados/p6/parte6.py` | bônus - Modelagem de rede e cálculo de fluxo baseado em justiça |
-| _(Partes 4 e 5)_ | _(a preencher)_ |
+
 
 ### Arquivos base (UFRJ)
 
