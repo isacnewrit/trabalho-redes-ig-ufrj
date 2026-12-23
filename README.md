@@ -29,7 +29,6 @@ análise de cada parte ficam em pastas separadas dentro de `dados/`.
 ```
 ig_starter/
 ├── dumbbell.py, plot_cwnd.py, ig_metrics.py, ...   # arquivos base (tabela abaixo)                                    # relatório completo
-├── figuras   # imagens do relatório
 └── dados/
     ├── p2/   parte2.py     # análise da Parte 2
     ├── p3/   parte3.py     # AIMD ideal e injustiça
